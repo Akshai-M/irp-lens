@@ -1,6 +1,7 @@
 "use client";
 
 import { MessageSquareText } from "lucide-react";
+import { logMentorClick } from "@/app/actions/activity";
 import { Cover } from "@/components/ui/cover";
 
 const MENTOR_URL = "https://forms.ccbp.in/interview-report-dashboard";
@@ -12,6 +13,7 @@ export function MentorButton() {
       href={MENTOR_URL}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={() => void logMentorClick()}
       className="print:hidden fixed right-4 z-50 flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 sm:right-6"
       style={{ bottom: "calc(1rem + env(safe-area-inset-bottom, 0px))" }}
     >
