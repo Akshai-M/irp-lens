@@ -1,0 +1,352 @@
+{
+  "report_meta": {
+    "uid": "9ac8bc94-44e2-47ad-bf4f-98d5a05c093b",
+    "candidate_name": "Bejugam Bhagathkumar",
+    "candidate_email": "bhagathkumarbejugam@gmail.com",
+    "track": "IRP Frontend",
+    "interview_date": "2026-07-16"
+  },
+  "result": {
+    "clearance_status": "Not Cleared",
+    "overall_score": 2.92,
+    "executive_summary": "To build a strong foundation for your next attempt, the main focus is revising core HTML and CSS, JavaScript fundamentals, React basics and how you explain the code in your own project. You described the purpose of your projects and how they use external data clearly, which is a solid base to build on. With steady self-paced practice on these topics, each gap is very much fixable before your next attempt."
+  },
+  "domains": [
+    {
+      "domain_id": "take_home",
+      "domain_name": "Take-Home Assignment Drill-Down",
+      "domain_rating": 3.0,
+      "status": "partly_there",
+      "performance_summary": "I asked you to walk me through your project, and you described its purpose, its main features and how it fetches data from an external source. When we tried to look at the code and run the application, it could not be shown working, so we could not go into how the individual parts behave or why they were built that way. A few features you described were not in the code, so the discussion of your design choices stayed at a high level.",
+      "stronger_performance_looks_like": "I'd like to see you open any part of your project, run it, explain what that part does and why it is there, and say what would break without it. You should also be able to state the trade-offs of your approach, how the app would scale as the data grows, and where your solution has limits.",
+      "what_went_well": [
+        "You described the purpose and main features of your project clearly, including how it gets its data from an external source.",
+        "You explained how your filters request data from the server, which shows you understand how the front end and the API work together."
+      ],
+      "areas_of_improvement": [
+        "You need to be able to run or show your project during the interview, and explain the code behind each part of it.",
+        "A few features you described were not implemented, so be precise about what your project does and does not do.",
+        "Your solution does not yet handle large amounts of data, so you need to be able to describe how pagination or a similar approach would help.",
+        "Edge cases and the limitations of your solution were not covered, so practise naming the trade-offs behind your design choices."
+      ],
+      "concept_areas": [],
+      "action_items": "I'd suggest you open your project, run it, and write a short note for each file explaining what it does and why it exists | Practise explaining one feature at a time in a fixed order: purpose, data flow, code, then limitations | Build one data-heavy screen with paging on your own and explain the trade-offs aloud | Write a list of the limits of your project and how you would fix each one"
+    },
+    {
+      "domain_id": "frontend_concepts",
+      "domain_name": "Frontend Conceptual Discussion",
+      "domain_rating": 2.75,
+      "status": "partly_there",
+      "performance_summary": "In the frontend concept questions, you explained how values are passed to functions, what a class constructor does and what a callback is for. Several basic topics were not yet familiar, including HTML document structure, semantic elements, form controls, floats, browser storage, hoisting and error types. Your answers on HTTP, web security and React fundamentals need to be more precise.",
+      "stronger_performance_looks_like": "I'd like to see you explain each concept in order: what it is, how it works, and when you would use it. Say so when you are not sure instead of guessing, and be able to point to the same concept in a small piece of your own code.",
+      "what_went_well": [
+        "You explained how values behave when they are passed to a function, including the difference between copies and references.",
+        "You described what a class constructor does and when it runs, and what a callback function is for."
+      ],
+      "areas_of_improvement": [
+        "HTML document structure and scripts need revision, so be clear about what each tag is for and where it belongs.",
+        "Semantic HTML and form controls were not yet familiar, so learn what each element is for and when to use it.",
+        "CSS layout (flexbox, floats, box model) and pseudo-classes and pseudo-elements need a deeper understanding.",
+        "Browser storage, JavaScript hoisting and JavaScript error types were not yet familiar.",
+        "React fundamentals and the virtual DOM need more precise explanations, and custom hooks and controlled inputs were not yet familiar.",
+        "HTTP request structure, status codes, web security and the libraries used for data fetching need revision."
+      ],
+      "concept_areas": [
+        {
+          "concept_area": "HTML Document Structure and Scripts",
+          "status": "needs_work",
+          "what_went_well": "",
+          "the_gap": "Your understanding of the document head, metadata and how scripts are added to a page was not accurate.",
+          "what_to_work_on": "Learn what the head section holds, how metadata and external files are linked, and which element loads JavaScript into a page.",
+          "practice_questions": []
+        },
+        {
+          "concept_area": "Semantic HTML",
+          "status": "not_yet_familiar",
+          "what_went_well": "",
+          "the_gap": "This topic was unfamiliar to you, so the purpose of semantic elements was not clear.",
+          "what_to_work_on": "Read about the main semantic section elements, rebuild a page layout with them, and explain why each element is used.",
+          "practice_questions": []
+        },
+        {
+          "concept_area": "HTML Form Controls",
+          "status": "not_yet_familiar",
+          "what_went_well": "",
+          "the_gap": "This topic was unfamiliar to you, including how the different input types behave.",
+          "what_to_work_on": "Build a small form with several input types, see how each one behaves, and write down the purpose of each.",
+          "practice_questions": []
+        },
+        {
+          "concept_area": "CSS Flexbox Layout",
+          "status": "needs_work",
+          "what_went_well": "",
+          "the_gap": "Your understanding of what flexbox is for and how it relates to responsive design was not accurate.",
+          "what_to_work_on": "Build a row of boxes that adapts to the screen size with flexbox alone, then compare it with a media query approach to see when each is needed.",
+          "practice_questions": []
+        },
+        {
+          "concept_area": "CSS Box Model",
+          "status": "partly_there",
+          "what_went_well": "You named padding and margin as the most used properties of the box model.",
+          "the_gap": "Your explanation of the full box model, including borders and how sizes add up, was incomplete.",
+          "what_to_work_on": "Draw the box model for one element, label each part, and measure it in the browser's developer tools.",
+          "practice_questions": []
+        },
+        {
+          "concept_area": "CSS Floats",
+          "status": "not_yet_familiar",
+          "what_went_well": "",
+          "the_gap": "This topic was unfamiliar to you, so the purpose of floats and how they change layout was not clear.",
+          "what_to_work_on": "Use a float to wrap text around an image, then clear it, and note where floats are used today.",
+          "practice_questions": []
+        },
+        {
+          "concept_area": "CSS Pseudo-classes and Pseudo-elements",
+          "status": "not_yet_familiar",
+          "what_went_well": "",
+          "the_gap": "This topic was unfamiliar to you, and your description of hover states was not accurate.",
+          "what_to_work_on": "Style links and buttons across their different states, create a small element with a pseudo-element, and explain the difference.",
+          "practice_questions": []
+        },
+        {
+          "concept_area": "Browser Storage",
+          "status": "not_yet_familiar",
+          "what_went_well": "",
+          "the_gap": "This topic was unfamiliar to you, including where stored data lives in the browser and how local and session storage differ.",
+          "what_to_work_on": "Save and read values with both storage types in a small page, inspect them in the browser's developer tools, and note what survives a reload or a closed tab.",
+          "practice_questions": []
+        },
+        {
+          "concept_area": "Pass by Value and Pass by Reference",
+          "status": "strong",
+          "what_went_well": "You explained copies versus references and how a change inside a function affects the original value.",
+          "the_gap": "",
+          "what_to_work_on": "",
+          "practice_questions": []
+        },
+        {
+          "concept_area": "JavaScript Hoisting",
+          "status": "not_yet_familiar",
+          "what_went_well": "",
+          "the_gap": "This topic was unfamiliar to you, so the behaviour of declarations used before they appear in the code was not clear.",
+          "what_to_work_on": "Run small snippets that use variables and functions before their declarations, and explain each result using the documentation.",
+          "practice_questions": []
+        },
+        {
+          "concept_area": "Asynchronous JavaScript Promises",
+          "status": "partly_there",
+          "what_went_well": "You know that a fetch call returns a promise and that the data is read after it resolves.",
+          "the_gap": "Your explanation of what a promise represents and why it is used was incomplete.",
+          "what_to_work_on": "Write a promise yourself, chain handlers for success and failure, and explain the flow aloud.",
+          "practice_questions": []
+        },
+        {
+          "concept_area": "JavaScript Error Types",
+          "status": "not_yet_familiar",
+          "what_went_well": "",
+          "the_gap": "This topic was unfamiliar to you, so the common error types and what causes them were not clear.",
+          "what_to_work_on": "Trigger each common error in the browser console, and write down what its message means and how to fix it.",
+          "practice_questions": []
+        },
+        {
+          "concept_area": "JavaScript Classes and Constructors",
+          "status": "strong",
+          "what_went_well": "You described the role of a constructor and when it runs.",
+          "the_gap": "",
+          "what_to_work_on": "",
+          "practice_questions": []
+        },
+        {
+          "concept_area": "JavaScript Callback Functions",
+          "status": "strong",
+          "what_went_well": "You explained that a callback is a function passed to another function and run later.",
+          "the_gap": "",
+          "what_to_work_on": "",
+          "practice_questions": []
+        },
+        {
+          "concept_area": "React Fundamentals and Virtual DOM",
+          "status": "needs_work",
+          "what_went_well": "You described the virtual DOM as a copy that is used before changes reach the real page.",
+          "the_gap": "Your understanding of what React is and how a state change turns into a page update was not accurate.",
+          "what_to_work_on": "Read the core React concepts, then explain in your own words how a state change becomes a page update, and how React is described as a technology.",
+          "practice_questions": []
+        },
+        {
+          "concept_area": "React Context and Global State",
+          "status": "partly_there",
+          "what_went_well": "You understood that context can share state across components, which reduces passing props through many layers.",
+          "the_gap": "Your explanation mixed styling with state management, so the purpose of context was not fully clear.",
+          "what_to_work_on": "Build a small app that shares a value through context, and explain where the value is set and how components read it.",
+          "practice_questions": []
+        },
+        {
+          "concept_area": "React Effects and Dependency Arrays",
+          "status": "partly_there",
+          "what_went_well": "You knew that effects run after rendering and are used for side work such as data requests.",
+          "the_gap": "Your explanation of what happens when the dependency list is missing or empty was incomplete.",
+          "what_to_work_on": "Log when an effect runs with no dependency list, with an empty list, and with a value, and explain each result.",
+          "practice_questions": []
+        },
+        {
+          "concept_area": "Custom Hooks",
+          "status": "not_yet_familiar",
+          "what_went_well": "",
+          "the_gap": "This topic was unfamiliar to you.",
+          "what_to_work_on": "Move repeated state logic into a small custom hook and use it in two components.",
+          "practice_questions": []
+        },
+        {
+          "concept_area": "Controlled Inputs",
+          "status": "not_yet_familiar",
+          "what_went_well": "",
+          "the_gap": "This topic was unfamiliar to you, so the link between an input's value and component state was not clear.",
+          "what_to_work_on": "Build a text input whose value is always read from state, and explain how each change flows through it.",
+          "practice_questions": []
+        },
+        {
+          "concept_area": "Fetching Data in React",
+          "status": "partly_there",
+          "what_went_well": "You knew that fetch can be used to call an API from a React component.",
+          "the_gap": "Your explanation of where data requests belong and how their results are stored was incomplete.",
+          "what_to_work_on": "Fetch data from a public API inside an effect, store it in state, and handle loading and error states.",
+          "practice_questions": []
+        },
+        {
+          "concept_area": "Data Fetching Libraries",
+          "status": "not_yet_familiar",
+          "what_went_well": "",
+          "the_gap": "This topic was unfamiliar to you, including the libraries that wrap HTTP requests.",
+          "what_to_work_on": "Compare a plain fetch call with one written using a request library, and note the differences in syntax and error handling.",
+          "practice_questions": []
+        },
+        {
+          "concept_area": "HTTP Request Structure and Methods",
+          "status": "needs_work",
+          "what_went_well": "",
+          "the_gap": "Your explanation of what a request contains and what each request method is for was not accurate.",
+          "what_to_work_on": "Write out a sample request with its method, headers and body, then explain what each method is used for.",
+          "practice_questions": []
+        },
+        {
+          "concept_area": "HTTP Status Codes",
+          "status": "not_yet_familiar",
+          "what_went_well": "",
+          "the_gap": "This topic was unfamiliar to you, so the meaning of server error codes was not clear.",
+          "what_to_work_on": "Make requests to a public test endpoint that returns different codes, and write down what each code means.",
+          "practice_questions": []
+        },
+        {
+          "concept_area": "Token-based Authentication",
+          "status": "partly_there",
+          "what_went_well": "You described that a token is returned after a successful login and sent with later requests.",
+          "the_gap": "Your explanation of what the token proves and how the server checks it was incomplete.",
+          "what_to_work_on": "Build a small login flow where the server returns a signed token, and explain how each later request uses it.",
+          "practice_questions": []
+        },
+        {
+          "concept_area": "Web Application Security",
+          "status": "needs_work",
+          "what_went_well": "",
+          "the_gap": "Your explanation of how access to a web application is protected was not accurate.",
+          "what_to_work_on": "Read about how authentication and authorization differ, and list the checks a server must make on each request.",
+          "practice_questions": []
+        }
+      ],
+      "action_items": "I'd suggest you rebuild small pages that use each HTML and CSS concept in this report, and explain each tag or property aloud as you add it | Read the documentation for hoisting, scope and errors, and write a one-line explanation of each behaviour in your own words | Write short notes on React fundamentals, the virtual DOM, effects and context, and test each claim with a small example | Revise HTTP methods, status codes and token-based login, and explain each one to yourself before moving on"
+    },
+    {
+      "domain_id": "react_coding",
+      "domain_name": "React Live Coding",
+      "domain_rating": 3.0,
+      "status": "needs_work",
+      "performance_summary": "In the live coding task, you started by planning the feature into a component, state for the user's input and a container for the results. The feature did not reach a working state, so the screen did not update as expected and removing items from the list did not work. We did not get to a working solution before the time ran out.",
+      "stronger_performance_looks_like": "I'd like to see you clarify the requirement, plan the steps, and write each piece of state and each handler with a clear purpose. Before changing code, check the console for errors and confirm each value, then build and test one small step at a time until the whole feature works from start to finish.",
+      "what_went_well": [
+        "You started with a plan that broke the feature into a component, state for the input and a container for the results.",
+        "You set up the input and its state before writing the rest of the logic, which is a sensible order."
+      ],
+      "areas_of_improvement": [
+        "Finish a feature from start to finish and verify it works before moving on to the next part.",
+        "Read error messages and console output before changing code, so you can find the cause.",
+        "Update state and render a list of items correctly, so the screen reflects each change.",
+        "Remove items from a list correctly, and check the logic against the behaviour you expect.",
+        "Keep your code modular and readable, with clear names, small functions where they help and concise syntax."
+      ],
+      "concept_areas": [],
+      "action_items": "I'd suggest you practise building one small state-driven feature from start to finish, checking the console after every change | Write a short plan before coding, listing the state you need and what each handler does | Practise updating and rendering lists held in state, and removing items by their identifier | Refactor a finished piece of code for clear names and a shorter structure"
+    },
+    {
+      "domain_id": "communication",
+      "domain_name": "Communication skills",
+      "domain_rating": null,
+      "status": "partly_there",
+      "performance_summary": "In communication, you described the problem your AI-related projects solve in plain terms, and you kept working through questions even when they were hard. Many answers were not structured, so the main points were hard to follow, and you did not always say when you were unsure.",
+      "stronger_performance_looks_like": "I'd like to see you answer the specific point asked first, then add supporting detail in a clear order, such as purpose, technologies, approach, challenges and outcome. When you are unsure, say so and reason through what you know aloud instead of guessing.",
+      "what_went_well": [
+        "You described the problem your AI-related projects solve in plain terms."
+      ],
+      "areas_of_improvement": [
+        "Structure your project explanations in a clear order: purpose, technologies, what you built, challenges and outcome.",
+        "Answer the specific point that was asked before adding extra detail.",
+        "When you are unsure, say so and work through what you know aloud, instead of stating an uncertain answer as fact.",
+        "Check that every feature you describe is actually in your code before you present it."
+      ],
+      "concept_areas": [],
+      "action_items": "I'd suggest you record yourself explaining one project in a fixed structure, then listen back and tighten it | Write a one-line answer for each core concept, and say it aloud before moving on | In self-practice, answer questions by saying what you know, then what you would check to confirm the rest"
+    }
+  ],
+  "overall": {
+    "evaluation_summary": "In the project discussion, you described the purpose of your project and how it fetches data, but the code could not be run during the interview, so the explanation of its parts stayed at a high level. In the frontend concept questions, you showed a working understanding of how values are passed to functions, constructors and callbacks, while several HTML, CSS, browser, React and HTTP topics were not yet familiar. In the live coding task, you planned the feature well, but it did not reach a working state, and the logic for updating and removing items needs more practice. In communication, you explained the purpose of your projects clearly, but your answers often lacked a clear structure.",
+    "what_went_well": "You described the purpose and main features of your projects clearly. | You explained how values are passed to functions and what class constructors and callbacks do. | You planned the live coding task by breaking it into a component, state and results.",
+    "areas_of_improvement": "You need to be able to run your project and explain the code behind each part of it. | You need to revise core HTML, CSS and browser storage topics, including semantic HTML and layout. | You need to revise JavaScript hoisting and errors, along with React fundamentals and the virtual DOM. | You need to finish a feature from start to finish and verify it works before moving on. | You need to structure your explanations so the main points come first.",
+    "action_items": "Restate the requirement and confirm it before you start coding | Plan the steps and write them down before writing any code | Check the console and error messages after every change, and verify each step | Be able to point to where every part of your own code is used and why it is there | Say your reasoning aloud, and say so when you are unsure instead of guessing",
+    "next_step_focus": "At your next attempt, be ready to explain your project end to end, including the code behind it, and to answer questions on core HTML, CSS, JavaScript, React and HTTP fundamentals. Be ready to build a small feature from start to finish and to check each step as you go."
+  },
+  "weekly_plan": [
+    {
+      "week": 1,
+      "focus": "HTML structure, form controls and CSS layout basics",
+      "why": "Several HTML and CSS topics were not yet familiar, and they are the base for building any page.",
+      "target": "You can build a small page with semantic sections, a form with several input types and a flexbox row that stacks on narrow screens, and explain each part without looking it up.",
+      "tasks": "Read about semantic elements and the head section, then rebuild a page using them | Build a form with several input types and a flexbox layout that adapts to screen size | Practise the box model and floats by building a small layout with a floated image and text | Write notes on pseudo-classes, pseudo-elements and browser storage, and test each with a small example",
+      "practice_questions": []
+    },
+    {
+      "week": 2,
+      "focus": "JavaScript fundamentals: hoisting, error types and promises",
+      "why": "These JavaScript topics need to be solid before you use them in React and in API code.",
+      "target": "You can predict the result of code that uses variables and functions before their declarations, name the common error types, and write a promise with success and failure handling.",
+      "tasks": "Run small snippets that use variables and functions before their declarations, and explain each result aloud | Trigger the common JavaScript errors in the browser console and write down what each message means | Write a promise that resolves after a short delay, chain handlers for success and failure, and explain the flow | Explain scope and how values are passed to functions aloud to yourself, then check your explanation against the documentation",
+      "practice_questions": []
+    },
+    {
+      "week": 3,
+      "focus": "React fundamentals, effects, controlled inputs and custom hooks",
+      "why": "React fundamentals, effects and controlled inputs were partly or not yet familiar, and you need them to build features.",
+      "target": "You can explain how a state change updates the page, build a custom hook and a controlled input, and run an effect with the correct dependencies.",
+      "tasks": "Build a small component that shows state changes, and explain in your own words how React updates the page | Log when an effect runs with no dependency list, with an empty list and with a value, and explain each result | Build a controlled input and a custom hook that shares its logic between two components | Write a short note on context and when you would use it, then build a small example that shares one value",
+      "practice_questions": []
+    },
+    {
+      "week": 4,
+      "focus": "REST APIs, data fetching and a self mock interview on your project",
+      "why": "HTTP requests, status codes and token login were not yet familiar, and your project explanation needs a clear structure before the next attempt.",
+      "target": "You can explain request methods, status codes and token login, and walk through your project end to end in a structured way, with each part of its code explained.",
+      "tasks": "Write out sample HTTP requests and responses, explain each method and status code, and make calls to a public test endpoint | Build a small login flow where the server returns a signed token, and explain how later requests use it | Explain your project end to end aloud, then answer topic-based prompts on a timer and record yourself to listen back | Build one small feature under a time limit, narrating each step as you go",
+      "practice_questions": []
+    }
+  ],
+  "context_note": "Please test your audio, camera and screen sharing before the interview so that the full time goes to the discussion.",
+  "internal_only": {
+    "data_quality_flags": [
+      "SHEET ROW MISSING: this sheet has no communication rating column, so communication domain_rating is null and the domain was assessed from the transcript.",
+      "React live coding: sheet domain rating is 3.00, but no working code was produced, so status is set to needs_work per the no-working-code rule.",
+      "Take-home: several features described during the walkthrough were said to be not implemented, so the report describes only what was shown.",
+      "Frontend 2.75 is mapped to partly_there by rounding to 3, while concept-level results show several not_yet_familiar and needs_work areas.",
+      "Transcript has audio, echo and network interruptions, so some answers may be partly lost.",
+      "Integrity field TRUE is not treated as a domain; no integrity remarks were present in the sheet row.",
+      "Interview date 16-Jul-2026 converted to 2026-07-16."
+    ]
+  }
+}
