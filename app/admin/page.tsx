@@ -7,6 +7,8 @@ import { TrackReport } from "@/components/track-report";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { loadStudentRecord, totalAttempts } from "@/lib/attempts";
+import { getNotSignedInEnrolments, getSignedInNotOpened, getUserMetrics, type UserMetrics } from "@/lib/metrics";
+import { UserMetricsPanel, type ListState } from "@/components/user-metrics";
 import { EMAIL_PATTERN } from "@/lib/feedback";
 import { trackById } from "@/lib/config";
 import { ADMIN_LOGIN, requireRole } from "@/lib/session";
@@ -14,7 +16,7 @@ import { ADMIN_LOGIN, requireRole } from "@/lib/session";
 // Reads the session cookie, so it must render per request.
 export const instant = false;
 
-type SearchParams = Promise<{ email?: string; track?: string }>;
+type SearchParams = Promise<{ email?: string; track?: string; list?: string; page?: string }>;
 
 function lookupHref(email: string, track?: string): string {
   const params = new URLSearchParams({ email });
@@ -22,11 +24,32 @@ function lookupHref(email: string, track?: string): string {
   return `/admin?${params.toString()}`;
 }
 
+type MetricsResult = { ok: true; metrics: UserMetrics; lists: ListState } | { ok: false; error: string };
+
+/** Loads the user matrix. The open dropdown's rows are loaded too, one page at a time. */
+async function loadMetrics(open: ListState["open"], page: number): Promise<MetricsResult> {
+  try {
+    const [metrics, notSignedIn, notOpened] = await Promise.all([
+      getUserMetrics(),
+      open === "never" ? getNotSignedInEnrolments(page) : null,
+      open === "unopened" ? getSignedInNotOpened(page) : null,
+    ]);
+    return { ok: true, metrics, lists: { open, page, notSignedIn, notOpened } };
+  } catch (error) {
+    console.error("Could not load user metrics", error);
+    return { ok: false, error: "The database could not be read. Check DATABASE_URL and try again." };
+  }
+}
+
 export default async function AdminPage({ searchParams }: { searchParams: SearchParams }) {
   const session = await requireRole(["admin", "admin_view"], ADMIN_LOGIN);
-  const { email: rawEmail, track: rawTrack } = await searchParams;
+  const { email: rawEmail, track: rawTrack, list: rawList, page: rawPage } = await searchParams;
   const email = (rawEmail ?? "").trim().toLowerCase();
   const track = trackById(rawTrack ?? "");
+  const open: ListState["open"] = rawList === "never" ? "never" : rawList === "unopened" ? "unopened" : null;
+  const page = Math.max(1, Number.parseInt(rawPage ?? "1", 10) || 1);
+
+  const metrics = session.role === "admin" ? await loadMetrics(open, page) : null;
 
   let body: ReactNode = null;
   if (email) {
@@ -116,23 +139,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
 
         {body}
 
-        {session.role === "admin" ? (
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-heading text-xl font-semibold">User metrics</CardTitle>
-              <CardDescription className="text-base text-foreground/70">
-                Student activity on the report site.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Alert>
-                <AlertTitle>On hold</AlertTitle>
-                <AlertDescription>
-                  Metrics need a place to store student activity. They will be added once that is connected.
-                </AlertDescription>
-              </Alert>
-            </CardContent>
-          </Card>
+        {metrics?.ok ? <UserMetricsPanel metrics={metrics.metrics} lists={metrics.lists} /> : null}
+        {metrics && !metrics.ok ? (
+          <Alert variant="destructive">
+            <AlertTitle>User matrix unavailable</AlertTitle>
+            <AlertDescription>{metrics.error}</AlertDescription>
+          </Alert>
         ) : null}
       </main>
     </div>
