@@ -1,4 +1,5 @@
 import { TRACKS, type Track, type TrackId } from "@/lib/config";
+import { legacyRowsFor } from "@/lib/legacy-feedback";
 
 export type SheetRow = Record<string, unknown>;
 
@@ -48,11 +49,13 @@ async function fetchTrackRows(track: Track, baseUrl: string, email: string): Pro
  */
 export async function lookupStudentRows(rawEmail: string): Promise<StudentLookup> {
   const email = rawEmail.trim().toLowerCase();
+  const legacy = legacyRowsFor(email);
+  const hasLegacy = TRACKS.some((track) => (legacy[track.id]?.length ?? 0) > 0);
   const configured = TRACKS.flatMap((track) => {
     const baseUrl = process.env[track.endpointEnv];
     return baseUrl ? [{ track, baseUrl }] : [];
   });
-  if (configured.length === 0) return { ok: false, reason: "not_configured" };
+  if (configured.length === 0 && !hasLegacy) return { ok: false, reason: "not_configured" };
 
   const results = await Promise.all(
     configured.map(async ({ track, baseUrl }) => ({
@@ -69,7 +72,17 @@ export async function lookupStudentRows(rawEmail: string): Promise<StudentLookup
     else rows[result.id] = result.rows;
   }
 
-  if (unavailable.length === configured.length) return { ok: false, reason: "unavailable" };
+  // Add stored reports, skipping any UID the sheet already returned.
+  for (const track of TRACKS) {
+    const sheetUids = new Set(rows[track.id].map((row) => String(row["UID"] ?? "").trim().toLowerCase()));
+    for (const row of legacy[track.id] ?? []) {
+      if (!sheetUids.has(String(row["UID"]).toLowerCase())) rows[track.id].push(row);
+    }
+  }
+
+  if (configured.length > 0 && unavailable.length === configured.length && !hasLegacy) {
+    return { ok: false, reason: "unavailable" };
+  }
   const found = Object.values(rows).some((list) => list.length > 0);
   if (!found) {
     return unavailable.length > 0 ? { ok: false, reason: "unavailable" } : { ok: false, reason: "not_found" };
