@@ -1,6 +1,7 @@
 "use server";
 
 import { loadStudentRecord, type StudentRecord } from "@/lib/attempts";
+import { recordReportEvent } from "@/lib/metrics";
 import { requireRole, STUDENT_LOGIN } from "@/lib/session";
 
 export type RefetchResult =
@@ -10,7 +11,9 @@ export type RefetchResult =
 /** Re-reads every track for the signed-in student. The email always comes from the session. */
 export async function refetchStudentRecord(): Promise<RefetchResult> {
   const session = await requireRole(["student"], STUDENT_LOGIN);
-  const load = await loadStudentRecord(session.email ?? "");
+  const email = session.email ?? "";
+  await recordReportEvent(email, "REFETCH");
+  const load = await loadStudentRecord(email);
 
   if (load.ok) return { record: load.record };
   if (load.reason === "not_found") {

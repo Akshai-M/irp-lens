@@ -83,3 +83,14 @@ export async function loadStudentRecord(email: string): Promise<StudentLoad> {
 export function totalAttempts(record: StudentRecord): number {
   return TRACKS.reduce((sum, track) => sum + record[track.id].length, 0);
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The student's enrolment UIDs, taken from the UID on each feedback row. Used to link the login to the enrolment sheet. */
+export function feedbackUids(record: StudentRecord): string[] {
+  const uids = Object.values(record)
+    .flat()
+    .map((attempt) => attempt.id.toLowerCase())
+    .filter((id) => UUID.test(id));
+  return [...new Set(uids)];
+}

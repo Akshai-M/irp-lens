@@ -2,6 +2,7 @@
 
 import { CircleDotDashed, Eye, RefreshCw } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
+import { logActiveTime, logReportEvent } from "@/app/actions/activity";
 import type { RefetchResult } from "@/app/actions/report";
 import { DownloadMarkdownButton } from "@/components/download-markdown-button";
 import { FeedbackReport } from "@/components/feedback-report";
@@ -40,15 +41,21 @@ function ClearanceBadge({ clearance }: { clearance: string }) {
   return <Badge variant={clearance.toLowerCase() === "cleared" ? "default" : "destructive"}>{clearance}</Badge>;
 }
 
+/** How often the tab reports that it is still being read. */
+const HEARTBEAT_MS = 30_000;
+
 export function TrackReport({
   trackId,
   initialAttempts,
   refetch,
+  viewId,
 }: {
   trackId: TrackId;
   initialAttempts: Attempt[];
   /** Student view only. Admins search again to see the latest data. */
   refetch?: () => Promise<RefetchResult>;
+  /** Set only for students. Enables activity tracking for this report view. */
+  viewId?: string;
 }) {
   const [attempts, setAttempts] = useState(() => sortLatestFirst(initialAttempts));
   const [view, setView] = useState<View>("latest");
@@ -61,6 +68,15 @@ export function TrackReport({
   useEffect(() => {
     saveToCache(trackId, initialAttempts);
   }, [trackId, initialAttempts]);
+
+  // Time on report: add HEARTBEAT_MS of active time while the tab is visible.
+  useEffect(() => {
+    if (!viewId) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void logActiveTime(viewId, HEARTBEAT_MS / 1000);
+    }, HEARTBEAT_MS);
+    return () => window.clearInterval(timer);
+  }, [viewId]);
 
   const latest = attempts[0] ?? null;
   const best = pickBest(attempts);
@@ -107,7 +123,12 @@ export function TrackReport({
               {pending ? "Refetching" : "Refetch"}
             </Button>
           ) : null}
-          {shown ? <DownloadMarkdownButton report={shown.report} /> : null}
+          {shown ? (
+            <DownloadMarkdownButton
+              report={shown.report}
+              onDownload={viewId ? () => void logReportEvent({ kind: "DOWNLOAD", trackId, attemptId: shown.id }) : undefined}
+            />
+          ) : null}
         </div>
       </div>
 
@@ -166,7 +187,10 @@ export function TrackReport({
                           variant={isSelected ? "default" : "outline"}
                           size="sm"
                           className="gap-2"
-                          onClick={() => setSelectedId(attempt.id)}
+                          onClick={() => {
+                            setSelectedId(attempt.id);
+                            if (viewId) void logReportEvent({ kind: "ATTEMPT_OPEN", trackId, attemptId: attempt.id });
+                          }}
                         >
                           <Eye aria-hidden />
                           View

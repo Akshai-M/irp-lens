@@ -6,6 +6,7 @@ import { TrackReport } from "@/components/track-report";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { loadStudentRecord } from "@/lib/attempts";
 import { trackById } from "@/lib/config";
+import { recordReportView } from "@/lib/metrics";
 import { requireRole, STUDENT_LOGIN } from "@/lib/session";
 
 // Reads the session cookie, so it must render per request.
@@ -19,6 +20,8 @@ export default async function StudentTrackPage({ params }: { params: Promise<{ t
   const session = await requireRole(["student"], STUDENT_LOGIN);
   const load = await loadStudentRecord(session.email ?? "");
   const attempts = load.ok ? load.record[track.id] : [];
+  const viewId =
+    load.ok && attempts.length > 0 ? await recordReportView(session.email ?? "", track.id) : null;
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -52,7 +55,12 @@ export default async function StudentTrackPage({ params }: { params: Promise<{ t
             <AlertDescription>Your feedback will appear here once you take this interview.</AlertDescription>
           </Alert>
         ) : (
-          <TrackReport trackId={track.id} initialAttempts={attempts} refetch={refetchStudentRecord} />
+          <TrackReport
+            trackId={track.id}
+            initialAttempts={attempts}
+            refetch={refetchStudentRecord}
+            viewId={viewId ?? undefined}
+          />
         )}
       </main>
     </div>

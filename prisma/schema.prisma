@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Result of one student sign-in attempt.
+enum LoginOutcome {
+  SUCCESS
+  NOT_FOUND
+  UNAVAILABLE
+  NOT_CONFIGURED
+  INVALID_EMAIL
+}
+
+/// Student actions on the report pages.
+enum ReportEventKind {
+  ATTEMPT_OPEN
+  DOWNLOAD
+  REFETCH
+  MENTOR_CLICK
+}
+
+/// A student who has signed in at least once. Email is the login identifier.
+model Student {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  firstLoginAt DateTime      @default(now())
+  lastLoginAt  DateTime      @default(now())
+  loginCount   Int           @default(0)
+  reportViews  ReportView[]
+  reportEvents ReportEvent[]
+  enrolments   Enrolment[]
+
+  @@index([lastLoginAt])
+}
+
+/// One row per student in the junior cohort enrolment sheet. Linked to a Student once that student signs in.
+model Enrolment {
+  uid        String   @id
+  yog        Int
+  studentId  String?
+  student    Student? @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  importedAt DateTime @default(now())
+
+  @@index([studentId])
+}
+
+/// Every sign-in attempt, including the ones that failed, so failure reasons can be counted.
+model LoginEvent {
+  id        String       @id @default(cuid())
+  email     String?
+  outcome   LoginOutcome
+  createdAt DateTime     @default(now())
+
+  @@index([createdAt])
+  @@index([outcome])
+}
+
+/// One row each time a student opens a track report. activeSeconds is the time spent with the tab visible.
+model ReportView {
+  id            String   @id @default(cuid())
+  studentId     String
+  student       Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  trackId       String
+  viewedAt      DateTime @default(now())
+  activeSeconds Int      @default(0)
+
+  @@index([trackId])
+  @@index([studentId])
+  @@index([viewedAt])
+}
+
+/// Attempt opens, downloads, refetches and mentor button clicks.
+model ReportEvent {
+  id        String          @id @default(cuid())
+  studentId String
+  student   Student         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  kind      ReportEventKind
+  trackId   String?
+  attemptId String?
+  createdAt DateTime        @default(now())
+
+  @@index([kind])
+  @@index([createdAt])
+  @@index([studentId])
+}
