@@ -5,6 +5,7 @@ import { LoomReportView } from "@/components/loom-report";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { loadLoomItem } from "@/lib/loom";
 import { requireRole, STUDENT_LOGIN } from "@/lib/session";
+import { errorCodeNote } from "@/lib/upstream";
 
 // Reads the session cookie, so it must render per request.
 export const instant = false;
@@ -32,7 +33,10 @@ export default async function StudentLoomPage({ params }: { params: Promise<{ ro
         {lookup.state === "unavailable" ? (
           <Alert variant="destructive">
             <AlertTitle>We could not load your video</AlertTitle>
-            <AlertDescription>The feedback service is unavailable right now. Please refresh the page in a moment.</AlertDescription>
+            <AlertDescription>
+              The video feedback service is unavailable right now. Please refresh the page in a moment.
+              {errorCodeNote([lookup.error])}
+            </AlertDescription>
           </Alert>
         ) : lookup.item.report ? (
           <LoomReportView

@@ -5,6 +5,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { loadStudentRecord, totalAttempts } from "@/lib/attempts";
 import { loadLoomItems } from "@/lib/loom";
 import { requireRole, STUDENT_LOGIN } from "@/lib/session";
+import { errorCodeNote } from "@/lib/upstream";
 
 // Reads the session cookie, so it must render per request.
 export const instant = false;
@@ -12,7 +13,8 @@ export const instant = false;
 export default async function StudentReportPage() {
   const session = await requireRole(["student"], STUDENT_LOGIN);
   const email = session.email ?? "";
-  const [load, loomItems] = await Promise.all([loadStudentRecord(email), loadLoomItems(email)]);
+  const [load, loom] = await Promise.all([loadStudentRecord(email), loadLoomItems(email)]);
+  const loomItems = loom.items;
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -36,12 +38,23 @@ export default async function StudentReportPage() {
           </div>
         ) : null}
 
+        {loom.error ? (
+          <Alert variant="destructive">
+            <AlertTitle>We could not load your video interviews</AlertTitle>
+            <AlertDescription>
+              {loom.error.message}
+              {errorCodeNote([loom.error])}
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
         {load.ok ? (
           <>
             {load.unavailable.length > 0 ? (
               <Alert>
                 <AlertDescription>
                   Some feedback could not be loaded right now. Refresh the page in a moment to see all of it.
+                  {errorCodeNote(load.errors)}
                 </AlertDescription>
               </Alert>
             ) : null}
@@ -61,7 +74,7 @@ export default async function StudentReportPage() {
             <AlertDescription>
               {load.reason === "not_found"
                 ? "No interview feedback is linked to this email yet. Please check back later."
-                : "The feedback service is unavailable right now. Please refresh the page in a moment."}
+                : `The feedback service is unavailable right now. Please refresh the page in a moment.${errorCodeNote(load.errors)}`}
             </AlertDescription>
           </Alert>
         )}

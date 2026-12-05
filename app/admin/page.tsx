@@ -14,6 +14,7 @@ import { EMAIL_PATTERN } from "@/lib/feedback";
 import { trackById } from "@/lib/config";
 import { loadLoomItems } from "@/lib/loom";
 import { ADMIN_LOGIN, requireRole } from "@/lib/session";
+import { errorCodeNote } from "@/lib/upstream";
 
 // Reads the session cookie, so it must render per request.
 export const instant = false;
@@ -54,7 +55,18 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
   const metrics = session.role === "admin" ? await loadMetrics(open, page) : null;
 
   const validEmail = email && EMAIL_PATTERN.test(email) ? email : "";
-  const loomItems = validEmail && !track ? await loadLoomItems(validEmail) : [];
+  const loom =
+    validEmail && !track ? await loadLoomItems(validEmail) : { items: [], error: null };
+  const loomItems = loom.items;
+  const loomError = loom.error ? (
+    <Alert variant="destructive">
+      <AlertTitle>Video interviews could not be loaded</AlertTitle>
+      <AlertDescription>
+        {loom.error.message}
+        {errorCodeNote([loom.error])}
+      </AlertDescription>
+    </Alert>
+  ) : null;
   const loomSection =
     loomItems.length > 0 ? (
       <div className="space-y-4">
@@ -72,7 +84,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
           ))}
         </div>
       </div>
-    ) : null;
+    ) : loomError;
 
   let body: ReactNode = null;
   if (email) {
@@ -92,7 +104,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
               <AlertDescription>
                 {load.reason === "not_found"
                   ? "No interview feedback was found for this email."
-                  : "The feedback service is unavailable right now. Please try again shortly."}
+                  : `The feedback service is unavailable right now. Please try again shortly.${errorCodeNote(load.errors)}`}
               </AlertDescription>
             </Alert>
           );

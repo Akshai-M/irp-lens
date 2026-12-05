@@ -5,6 +5,7 @@ import { resolveAdminRole } from "@/lib/auth";
 import { feedbackUids, loadStudentRecord } from "@/lib/attempts";
 import { recordLoginAttempt, recordStudentLogin, type LoginOutcomeKey } from "@/lib/metrics";
 import { EMAIL_PATTERN } from "@/lib/feedback";
+import { errorCodeNote } from "@/lib/upstream";
 import { clearSession, getSession, setSession } from "@/lib/session";
 
 export type LoginState = { error?: string } | undefined;
@@ -24,7 +25,9 @@ export async function studentLogin(_prev: LoginState, formData: FormData): Promi
     if (lookup.reason === "not_found") {
       return { error: "No interview feedback was found for this email." };
     }
-    return { error: "The feedback service is unavailable right now. Please try again shortly." };
+    return {
+      error: `The feedback service is unavailable right now. Please try again shortly.${errorCodeNote(lookup.errors)}`,
+    };
   }
 
   await recordStudentLogin(email, feedbackUids(lookup.record));

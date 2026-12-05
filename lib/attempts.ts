@@ -1,6 +1,7 @@
 import { TRACKS, type TrackId } from "@/lib/config";
 import { lookupStudentRows, type SheetRow, type StudentLookup } from "@/lib/feedback";
 import { buildReportView, type ReportView } from "@/lib/report";
+import type { UpstreamError } from "@/lib/upstream";
 
 /** One interview attempt for one track. */
 export type Attempt = {
@@ -70,14 +71,14 @@ export function buildStudentRecord(rows: Record<TrackId, SheetRow[]>): StudentRe
 }
 
 export type StudentLoad =
-  | { ok: true; record: StudentRecord; unavailable: TrackId[] }
+  | { ok: true; record: StudentRecord; unavailable: TrackId[]; errors: UpstreamError[] }
   | Extract<StudentLookup, { ok: false }>;
 
 /** Loads and groups every attempt for one student. Shared by the pages and the actions. */
 export async function loadStudentRecord(email: string): Promise<StudentLoad> {
   const lookup = await lookupStudentRows(email);
   if (!lookup.ok) return lookup;
-  return { ok: true, record: buildStudentRecord(lookup.rows), unavailable: lookup.unavailable };
+  return { ok: true, record: buildStudentRecord(lookup.rows), unavailable: lookup.unavailable, errors: lookup.errors };
 }
 
 export function totalAttempts(record: StudentRecord): number {

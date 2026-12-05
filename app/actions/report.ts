@@ -3,6 +3,7 @@
 import { loadStudentRecord, type StudentRecord } from "@/lib/attempts";
 import { recordReportEvent } from "@/lib/metrics";
 import { requireRole, STUDENT_LOGIN } from "@/lib/session";
+import { errorCodeNote } from "@/lib/upstream";
 
 export type RefetchResult =
   | { record: StudentRecord; error?: undefined }
@@ -19,5 +20,7 @@ export async function refetchStudentRecord(): Promise<RefetchResult> {
   if (load.reason === "not_found") {
     return { error: "Your feedback is no longer available for this email." };
   }
-  return { error: "The feedback service is unavailable right now. Please try again shortly." };
+  return {
+    error: `The feedback service is unavailable right now. Please try again shortly.${errorCodeNote(load.errors)}`,
+  };
 }

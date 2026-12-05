@@ -1,6 +1,7 @@
 import "server-only";
 import { loadLoomItem } from "@/lib/loom";
 import { loomReportMarkdown } from "@/lib/loom-markdown";
+import { errorCodeNote } from "@/lib/upstream";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -15,7 +16,7 @@ export async function loomMarkdownDownload(email: string, sheetRow: number): Pro
 
   const lookup = await loadLoomItem(email, sheetRow);
   if (lookup.state === "unavailable") {
-    return new Response("The feedback service is unavailable right now. Try again in a moment.", {
+    return new Response(`The video feedback service is unavailable right now. Try again in a moment.${errorCodeNote([lookup.error])}`, {
       status: 503,
       headers: NO_STORE,
     });

@@ -1,4 +1,5 @@
 import "server-only";
+import { fetchUpstreamJson, redact, upstreamFailure, type UpstreamError } from "@/lib/upstream";
 
 /**
  * Loom video interview reports. The feedback API is a Google Apps Script web app over a sheet.
@@ -44,7 +45,7 @@ type LoomRow = {
   rawFeedback: unknown;
 };
 
-type FetchResult = { ok: true; rows: LoomRow[] } | { ok: false };
+type FetchResult = { ok: true; rows: LoomRow[] } | { ok: false; error: UpstreamError };
 
 const LOOM_LINK = /https?:\/\/(?:www\.)?loom\.com\/(?:share|embed)\/([A-Za-z0-9]+)/;
 
@@ -155,33 +156,77 @@ export function parseSavedReport(value: unknown): LoomReport | null {
   }
 }
 
-/** Reads every row for one email. Returns ok:false when the service cannot be reached or refuses the request. */
-async function fetchRows(email: string): Promise<FetchResult> {
-  const base = process.env.AS_LOOM_VIDEO_URL;
-  const token = process.env.AS_LOOM_VIDEO_TOKEN;
-  if (!base || !token) return { ok: true, rows: [] };
+const LOOM_NAME = "Video feedback service";
 
-  const url = new URL(base);
+/**
+ * Reads every row for one email. Each failure has a code and a message, and is logged with its reason.
+ * The token and the email are redacted from anything logged.
+ */
+async function fetchRows(email: string): Promise<FetchResult> {
+  const base = process.env.AS_LOOM_VIDEO_URL?.trim();
+  const token = process.env.AS_LOOM_VIDEO_TOKEN?.trim();
+  const missing = [!base && "AS_LOOM_VIDEO_URL", !token && "AS_LOOM_VIDEO_TOKEN"].filter(Boolean);
+  if (!base || !token) {
+    return upstreamFailure(
+      "LOOM",
+      "NOT_CONFIGURED",
+      "Video feedback is not set up on this server yet. Please contact the team.",
+      `missing environment variable(s): ${missing.join(", ")}`,
+    );
+  }
+
+  let url: URL;
+  try {
+    url = new URL(base);
+  } catch {
+    return upstreamFailure(
+      "LOOM",
+      "BAD_URL",
+      "Video feedback is misconfigured on this server. Please contact the team.",
+      "AS_LOOM_VIDEO_URL is not a valid absolute URL",
+    );
+  }
   url.searchParams.set("action", "by_email");
   url.searchParams.set("email", email);
   url.searchParams.set("token", token);
 
-  let body: unknown;
-  try {
-    const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(25_000) });
-    body = await response.json();
-  } catch {
-    // The URL carries the token, so only a fixed message is logged.
-    console.error("Loom feedback service could not be reached");
-    return { ok: false };
+  const secrets = [token, email];
+  const result = await fetchUpstreamJson({ prefix: "LOOM", name: LOOM_NAME, url, secrets });
+  if (!result.ok) return result;
+  const body = result.body;
+
+  if (!isObj(body)) {
+    return upstreamFailure(
+      "LOOM",
+      "BAD_BODY",
+      `${LOOM_NAME} sent an unexpected reply. Please refresh in a moment.`,
+      `JSON value is ${Array.isArray(body) ? "an array" : typeof body}, not an object`,
+    );
   }
 
-  if (!isObj(body) || body.ok !== true) {
-    const stage = isObj(body) && isObj(body.error) ? str(body.error.stage) : "unknown";
-    console.error(`Loom feedback service returned an error at stage: ${stage}`);
-    return { ok: false };
+  if (body.ok !== true) {
+    const error = isObj(body.error) ? body.error : {};
+    const stage = str(error.stage) || "unknown";
+    const reason = redact(str(error.message) || str(error.code) || "no message given", secrets);
+    if (stage === "auth") {
+      return upstreamFailure(
+        "LOOM",
+        "AUTH",
+        "The video feedback service rejected the access token. Please contact the team.",
+        `stage=auth: ${reason}`,
+      );
+    }
+    return upstreamFailure(
+      "LOOM",
+      "SERVICE_ERROR",
+      `The video feedback service failed at stage "${stage}". Please contact the team.`,
+      `stage=${stage}: ${reason}`,
+    );
   }
 
+  if (!Array.isArray(body.rows)) {
+    console.warn(`[LOOM] reply has no rows list; keys: ${Object.keys(body).join(", ")}`);
+  }
   const rows = list(body.rows)
     .filter(isObj)
     .map((row) => ({
@@ -190,6 +235,7 @@ async function fetchRows(email: string): Promise<FetchResult> {
       rawFeedback: row.raw_feedback,
     }))
     .filter((row) => row.sheetRow > 0);
+  console.info(`[LOOM] ok: ${rows.length} row(s) for this student`);
   return { ok: true, rows };
 }
 
@@ -204,19 +250,22 @@ function toItem(row: LoomRow): LoomItem {
   };
 }
 
-/** Every video the student has submitted, in sheet order. Empty when the feature is not configured or unreachable. */
-export async function loadLoomItems(email: string): Promise<LoomItem[]> {
+/** Every video the student has submitted, in sheet order. When the service fails, items is empty and error says why. */
+export async function loadLoomItems(email: string): Promise<{ items: LoomItem[]; error: UpstreamError | null }> {
   const result = await fetchRows(email);
-  if (!result.ok) return [];
-  return result.rows.map(toItem);
+  if (!result.ok) return { items: [], error: result.error };
+  return { items: result.rows.map(toItem), error: null };
 }
 
-export type LoomLookup = { state: "found"; item: LoomItem } | { state: "missing" } | { state: "unavailable" };
+export type LoomLookup =
+  | { state: "found"; item: LoomItem }
+  | { state: "missing" }
+  | { state: "unavailable"; error: UpstreamError };
 
 /** One video, looked up again by its sheet row. The email comes from the session, so a student only sees their own. */
 export async function loadLoomItem(email: string, sheetRow: number): Promise<LoomLookup> {
   const result = await fetchRows(email);
-  if (!result.ok) return { state: "unavailable" };
+  if (!result.ok) return { state: "unavailable", error: result.error };
   const row = result.rows.find((candidate) => candidate.sheetRow === sheetRow);
   return row ? { state: "found", item: toItem(row) } : { state: "missing" };
 }

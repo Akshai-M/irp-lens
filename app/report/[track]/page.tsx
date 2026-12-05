@@ -8,6 +8,7 @@ import { loadStudentRecord } from "@/lib/attempts";
 import { trackById } from "@/lib/config";
 import { recordReportView } from "@/lib/metrics";
 import { requireRole, STUDENT_LOGIN } from "@/lib/session";
+import { errorCodeNote } from "@/lib/upstream";
 
 // Reads the session cookie, so it must render per request.
 export const instant = false;
@@ -46,7 +47,7 @@ export default async function StudentTrackPage({ params }: { params: Promise<{ t
             <AlertDescription>
               {load.reason === "not_found"
                 ? "No interview feedback is linked to this email yet. Please check back later."
-                : "The feedback service is unavailable right now. Please refresh the page in a moment."}
+                : `The feedback service is unavailable right now. Please refresh the page in a moment.${errorCodeNote(load.errors)}`}
             </AlertDescription>
           </Alert>
         ) : attempts.length === 0 ? (
