@@ -56,6 +56,7 @@ Recording checklist
 OUTPUT SCHEMA
 
 {
+  "evaluation_status": "found" | "not_found",
   "student": {
     "name": string,
     "academy_user_id": string,
@@ -96,5 +97,13 @@ OUTPUT SCHEMA
 
 If there are no red flags, return "red_flags": [].
 If nothing is below max, return "weak_areas": [] and keep overall_feedback encouraging.
-If the student data has no scores, transcript or notes (for example it only says "Not Generated"), do not invent a report. Return {"error": "No evaluation data found in the student data."}
+EVALUATION NOT FOUND
+If the student data has no scores or evaluation notes (for example the score fields say "Not Generated", are blank, or the row says the evaluation is not available), still return the JSON object. Never return an error or plain text. Set "evaluation_status" to "not_found" and follow these rules:
+- Use the red flag or status text in the student data as the reason. Put it in "red_flags" with a plain explanation and the action to take, for example re-record or re-upload the video. If there is no red flag text, return "red_flags": [].
+- "overall_feedback" says that the evaluation for this video could not be found, usually because of an issue with the recording. Add one plain sentence about the reason and what the student should do next.
+- "result.total_score" is 0, "result.status" is "Not cleared", and "result.clearing_score" is 75.
+- "scores" lists the 7 criteria in position order as "Criterion 1" to "Criterion 7", with "score": 0, "max" as the positions above, and "status": "Not met". These placeholders exist only so the sheet accepts the report. Never show them as marks.
+- "strengths" is [] and "weak_areas" is [].
+- "recording_checklist" has the standard items, plus one item about fixing the recording issue.
+When scores are present, use "evaluation_status": "found".
 Output must be valid JSON that parses without edits.`;

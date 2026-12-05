@@ -22,7 +22,9 @@ export function LoomCard({ item, href }: { item: LoomItem; href?: string }) {
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center justify-between gap-3 font-heading text-xl font-semibold">
           {title}
-          {report ? (
+          {report && !report.evaluationFound ? (
+            <Badge variant="outline">Evaluation not found</Badge>
+          ) : report ? (
             <Badge variant={resultVariant(report.result.status)}>{report.result.status}</Badge>
           ) : (
             <Badge variant="outline" className="gap-1.5">
@@ -33,7 +35,11 @@ export function LoomCard({ item, href }: { item: LoomItem; href?: string }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-5">
-        {report ? (
+        {report && !report.evaluationFound ? (
+          <p className="text-sm text-muted-foreground">
+            The evaluation for this video could not be found. Open the report to see the reason and the next steps.
+          </p>
+        ) : report ? (
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Total score</p>

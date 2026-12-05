@@ -12,6 +12,8 @@ export type LoomScoreStatus = "Met" | "Partly met" | "Not met";
 export type LoomResultStatus = "Cleared" | "Borderline" | "Not cleared";
 
 export type LoomReport = {
+  /** False when the evaluation could not be found. Scores are placeholders then and must not be shown. */
+  evaluationFound: boolean;
   student: {
     name: string;
     academyUserId: string;
@@ -116,6 +118,7 @@ export function toLoomReport(value: unknown): LoomReport | null {
   const statusText = str(result.status).toLowerCase();
 
   return {
+    evaluationFound: str(value.evaluation_status) !== "not_found",
     student: {
       name: str(student.name),
       academyUserId: str(student.academy_user_id),

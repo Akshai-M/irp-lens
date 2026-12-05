@@ -14,7 +14,20 @@ export function loomReportMarkdown(report: LoomReport): string {
   if (student.loomUrl) out.push(`[Watch Loom video](${student.loomUrl})`, "");
 
   out.push("## Result", "");
-  out.push(`**${result.totalScore} / ${result.maxScore}** · ${result.status}`, "");
+  if (report.evaluationFound) {
+    out.push(`**${result.totalScore} / ${result.maxScore}** · ${result.status}`, "");
+  } else {
+    out.push("**Evaluation not found.** No marks are shown for this video.", "");
+  }
+
+  if (report.redFlags.length > 0) {
+    out.push("## Red flags", "");
+    for (const item of report.redFlags) {
+      out.push(`- **${item.flag}**${item.explanation ? `: ${item.explanation}` : ""}`);
+      if (item.action) out.push(`  - What to do: ${item.action}`);
+    }
+    out.push("");
+  }
 
   if (summary.overallFeedback) {
     out.push("## Overall feedback", "", summary.overallFeedback, "");
@@ -27,7 +40,7 @@ export function loomReportMarkdown(report: LoomReport): string {
   }
   out.push("");
 
-  if (report.scores.length > 0) {
+  if (report.evaluationFound && report.scores.length > 0) {
     out.push("## Rubric scores", "", "| Question | Score | Status |", "| --- | --- | --- |");
     for (const item of report.scores) {
       out.push(`| ${cell(item.label)} | ${item.score} / ${item.max} | ${item.status} |`);
@@ -35,7 +48,7 @@ export function loomReportMarkdown(report: LoomReport): string {
     out.push("");
   }
 
-  if (report.weakAreas.length > 0) {
+  if (report.evaluationFound && report.weakAreas.length > 0) {
     out.push("## Areas to work on", "", "Ordered by the marks you can gain back first.", "");
     for (const area of report.weakAreas) {
       out.push(`### ${area.priority}. ${area.label} (${area.score} / ${area.max})`, "");

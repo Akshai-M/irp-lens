@@ -4,13 +4,15 @@
  * Usage:
  *   npm run loom:generate -- --email student@example.com           draft only, written to loom-drafts/
  *   npm run loom:generate -- --email student@example.com --save    also saves the draft to the sheet
+ *   npm run loom:generate -- --failed                              every Fail row, one at a time, saved to the sheet
+ *                                                                  (local JSON kept; prints raw Anthropic KPI)
  *
  * Only rows with no saved report are processed. Rows that already have a report are never overwritten.
  * Claude receives only the row_values text and the system prompt. Drafts contain personal data,
  * so the output folder is gitignored.
  */
 import { config } from "dotenv";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { LOOM_VIDEO_SYSTEM_PROMPT } from "@/prompts/loom-video-system-prompt";
@@ -122,7 +124,18 @@ function outDirForRaw(): string {
   return argValue("--out") ?? "loom-drafts";
 }
 
-async function generateChecked(client: Anthropic, row: Row): Promise<Report> {
+/** Raw token counts and timing for one model call, as the API reports them. */
+type Usage = {
+  attempt: number;
+  input_tokens: number;
+  output_tokens: number;
+  cache_creation_input_tokens: number;
+  cache_read_input_tokens: number;
+  stop_reason: string | null;
+  duration_ms: number;
+};
+
+async function generateChecked(client: Anthropic, row: Row, usage: Usage[]): Promise<Report> {
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: `Student data:\n${row.row_values}` }];
   let lastError = "";
 
@@ -134,6 +147,7 @@ async function generateChecked(client: Anthropic, row: Row): Promise<Report> {
       });
     }
 
+    const started = Date.now();
     const message = await client.messages
       .stream({
         model: MODEL,
@@ -144,6 +158,16 @@ async function generateChecked(client: Anthropic, row: Row): Promise<Report> {
         messages,
       })
       .finalMessage();
+
+    usage.push({
+      attempt,
+      input_tokens: message.usage.input_tokens,
+      output_tokens: message.usage.output_tokens,
+      cache_creation_input_tokens: message.usage.cache_creation_input_tokens ?? 0,
+      cache_read_input_tokens: message.usage.cache_read_input_tokens ?? 0,
+      stop_reason: message.stop_reason,
+      duration_ms: Date.now() - started,
+    });
 
     if (message.stop_reason !== "end_turn") {
       throw new Error(`Generation stopped early (${message.stop_reason})`);
@@ -167,7 +191,177 @@ async function generateChecked(client: Anthropic, row: Row): Promise<Report> {
   throw new Error(`No valid report after ${ATTEMPTS} attempts: ${lastError}`);
 }
 
+/** Up to `limit` pending rows whose Status is Fail. Rows that were saved drop out of this list. */
+async function fetchPendingFailed(limit: number): Promise<{ rows: Row[]; total_pending: number }> {
+  const { url, token } = feedbackApi();
+  const target = new URL(url);
+  target.searchParams.set("action", "pending");
+  target.searchParams.set("status", "Fail");
+  target.searchParams.set("limit", String(limit));
+  target.searchParams.set("token", token);
+
+  const body = (await (await fetch(target, { cache: "no-store" })).json()) as {
+    ok: boolean;
+    rows?: Row[];
+    total_pending?: number;
+    error?: { stage?: string };
+  };
+  if (!body.ok) throw new Error(`Feedback API returned an error at stage: ${body.error?.stage ?? "unknown"}`);
+  return { rows: body.rows ?? [], total_pending: body.total_pending ?? 0 };
+}
+
+/** Saves to the sheet. The API asks for a retry after a `lock` error, so this retries up to 3 times. */
+async function saveWithRetry(payload: Record<string, unknown>): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await postAction(payload);
+      return;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (!message.includes("stage lock") || attempt >= 3) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 4000));
+    }
+  }
+}
+
+type RowOutcome = {
+  sheet_row: number;
+  user_id: string;
+  /** "saved" | "save_failed_kept_locally" | "generation_failed" */
+  outcome: string;
+  /** "llm" when Claude was called for this row, "local_backup" when the saved JSON was reused. */
+  source: "llm" | "local_backup";
+  usage: Usage[];
+  error: string | null;
+  duration_ms: number;
+};
+
+/** One row, end to end: generate (or reuse the local backup), keep the JSON locally, then save to the sheet. */
+async function processFailedRow(client: Anthropic, row: Row, outDir: string): Promise<RowOutcome> {
+  const label = `Row ${row.sheet_row}`;
+  const file = path.join(outDir, `row-${row.sheet_row}.json`);
+  const started = Date.now();
+  const result: RowOutcome = {
+    sheet_row: row.sheet_row,
+    user_id: row.user_id,
+    outcome: "",
+    source: "llm",
+    usage: [],
+    error: null,
+    duration_ms: 0,
+  };
+
+  // A saved draft from an earlier run is reused, so a failed save never calls the model twice.
+  let report: Report | null = null;
+  if (existsSync(file)) {
+    try {
+      report = checkReport(readFileSync(file, "utf8"), row);
+      result.source = "local_backup";
+      console.log(`${label}: local backup found, reusing it. No model call.`);
+    } catch {
+      report = null;
+    }
+  }
+
+  if (report === null) {
+    console.log(`${label}: generating with ${MODEL}...`);
+    try {
+      report = await generateChecked(client, row, result.usage);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "unknown error";
+      result.outcome = "generation_failed";
+      result.error = message;
+      result.duration_ms = Date.now() - started;
+      console.error(`${label}: generation failed: ${message}`);
+      await saveWithRetry({
+        action: "save_error",
+        user_id: row.user_id,
+        sheet_row: row.sheet_row,
+        error: message.slice(0, 300),
+      }).catch((saveError: unknown) =>
+        console.error(`${label}: could not record the error in the sheet: ${String(saveError)}`),
+      );
+      return result;
+    }
+    writeFileSync(file, JSON.stringify(report, null, 2));
+    console.log(`${label}: generated, kept locally at ${path.resolve(file)}`);
+  }
+
+  try {
+    await saveWithRetry({
+      action: "save",
+      user_id: row.user_id,
+      sheet_row: row.sheet_row,
+      raw_feedback: JSON.stringify(report),
+    });
+    result.outcome = "saved";
+    console.log(`${label}: saved to the sheet.`);
+  } catch (error) {
+    result.outcome = "save_failed_kept_locally";
+    result.error = error instanceof Error ? error.message : String(error);
+    console.error(`${label}: feedback is ready but the sheet update failed: ${result.error}`);
+    console.error(`${label}: kept locally at ${path.resolve(file)}. Not calling the model again.`);
+  }
+  result.duration_ms = Date.now() - started;
+  return result;
+}
+
+/**
+ * Processes every failed student one row at a time, then prints and saves the raw Anthropic values.
+ * Run it with: npm run loom:generate -- --failed
+ */
+async function runFailedBatch(): Promise<void> {
+  const outDir = outDirForRaw();
+  mkdirSync(outDir, { recursive: true });
+  writeFileSync(path.join(outDir, "system-prompt.txt"), LOOM_VIDEO_SYSTEM_PROMPT);
+
+  const client = new Anthropic();
+  const attempted = new Set<number>();
+  const outcomes: RowOutcome[] = [];
+  const started = Date.now();
+  console.log(`Model ${MODEL} | max_tokens ${MAX_TOKENS} | effort high | attempts per row ${ATTEMPTS}`);
+
+  for (;;) {
+    const { rows, total_pending } = await fetchPendingFailed(25);
+    const fresh = rows.filter((row) => !attempted.has(row.sheet_row));
+    console.log(`\nPending failed rows: ${total_pending} in total. This batch has ${rows.length}, new ${fresh.length}.`);
+    if (fresh.length === 0) break;
+
+    for (const row of fresh) {
+      attempted.add(row.sheet_row);
+      outcomes.push(await processFailedRow(client, row, outDir));
+    }
+  }
+
+  const calls = outcomes.flatMap((item) => item.usage);
+  const sum = (pick: (u: Usage) => number) => calls.reduce((total, u) => total + pick(u), 0);
+  const totals = {
+    rows_processed: outcomes.length,
+    saved: outcomes.filter((item) => item.outcome === "saved").length,
+    save_failed_kept_locally: outcomes.filter((item) => item.outcome === "save_failed_kept_locally").length,
+    generation_failed: outcomes.filter((item) => item.outcome === "generation_failed").length,
+    reused_local_backup: outcomes.filter((item) => item.source === "local_backup").length,
+    model_calls: calls.length,
+    input_tokens: sum((u) => u.input_tokens),
+    output_tokens: sum((u) => u.output_tokens),
+    cache_creation_input_tokens: sum((u) => u.cache_creation_input_tokens),
+    cache_read_input_tokens: sum((u) => u.cache_read_input_tokens),
+    model_duration_ms: sum((u) => u.duration_ms),
+    run_duration_ms: Date.now() - started,
+  };
+
+  const kpiFile = path.join(outDir, `kpi-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
+  writeFileSync(kpiFile, JSON.stringify({ model: MODEL, totals, rows: outcomes }, null, 2));
+  console.log("\n=== Anthropic KPI (raw values) ===");
+  console.log(JSON.stringify(totals, null, 2));
+  console.log(`Per-row detail: ${path.resolve(kpiFile)}`);
+}
+
 async function main(): Promise<void> {
+  if (process.argv.includes("--failed")) {
+    await runFailedBatch();
+    return;
+  }
   const email = (argValue("--email") ?? "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Pass the student's email: --email student@example.com");
   const save = process.argv.includes("--save");
@@ -191,7 +385,7 @@ async function main(): Promise<void> {
   for (const row of pending) {
     console.log(`\nRow ${row.sheet_row}: generating with ${MODEL}...`);
     try {
-      const report = await generateChecked(client, row);
+      const report = await generateChecked(client, row, []);
       const file = path.join(outDir, `row-${row.sheet_row}.json`);
       writeFileSync(file, JSON.stringify(report, null, 2));
 

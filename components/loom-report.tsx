@@ -80,7 +80,7 @@ export function LoomReportView({
   shareUrl: string | null;
   downloadHref: string;
 }) {
-  const { student, result, summary } = report;
+  const { student, result, summary, redFlags, evaluationFound } = report;
   const plan = timePlanFor(student.project);
 
   return (
@@ -134,27 +134,37 @@ export function LoomReportView({
             </div>
 
             <div className="min-w-0 space-y-3 border-t pt-5 md:border-t-0 md:border-l md:pt-0 md:pl-6">
-              <div className="flex items-start justify-between gap-3">
-                <p className={LABEL}>Total Score</p>
-                <ResultLabel status={result.status} />
-              </div>
-              <p className="font-mono text-4xl font-semibold">
-                {result.totalScore}
-                <span className="text-lg text-muted-foreground"> / {result.maxScore}</span>
-              </p>
-              <div
-                role="meter"
-                aria-label="Total score"
-                aria-valuemin={0}
-                aria-valuemax={result.maxScore}
-                aria-valuenow={result.totalScore}
-                className="h-2 w-full overflow-hidden rounded-full bg-muted"
-              >
-                <div
-                  className={cn("h-full rounded-full", RESULT_TONE[result.status].bar)}
-                  style={{ width: `${percentOf(result.totalScore, result.maxScore)}%` }}
-                />
-              </div>
+              {evaluationFound ? (
+                <>
+                  <div className="flex items-start justify-between gap-3">
+                    <p className={LABEL}>Total Score</p>
+                    <ResultLabel status={result.status} />
+                  </div>
+                  <p className="font-mono text-4xl font-semibold">
+                    {result.totalScore}
+                    <span className="text-lg text-muted-foreground"> / {result.maxScore}</span>
+                  </p>
+                  <div
+                    role="meter"
+                    aria-label="Total score"
+                    aria-valuemin={0}
+                    aria-valuemax={result.maxScore}
+                    aria-valuenow={result.totalScore}
+                    className="h-2 w-full overflow-hidden rounded-full bg-muted"
+                  >
+                    <div
+                      className={cn("h-full rounded-full", RESULT_TONE[result.status].bar)}
+                      style={{ width: `${percentOf(result.totalScore, result.maxScore)}%` }}
+                    />
+                  </div>
+                </>
+              ) : (
+                <div className="space-y-2">
+                  <p className={LABEL}>Total Score</p>
+                  <p className="text-2xl font-semibold text-amber-700 dark:text-amber-400">Evaluation not found</p>
+                  <p className="text-sm text-muted-foreground">No marks are shown for this video.</p>
+                </div>
+              )}
             </div>
           </div>
         </CardContent>
@@ -182,7 +192,21 @@ export function LoomReportView({
         </div>
       ) : null}
 
-      {report.scores.length > 0 ? (
+      {redFlags.length > 0 ? (
+        <Section title="Red flags" description={`${redFlags.length} to address`}>
+          <ul className="space-y-3 text-sm leading-relaxed">
+            {redFlags.map((item, index) => (
+              <li key={index} className="space-y-1 rounded-lg border p-4">
+                <p className="font-medium">{item.flag}</p>
+                {item.explanation ? <p>{item.explanation}</p> : null}
+                {item.action ? <p className="text-muted-foreground">What to do: {item.action}</p> : null}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+
+      {evaluationFound && report.scores.length > 0 ? (
         <Section title="Rubric scores" description={`${report.scores.length} criteria`}>
           <ul className="divide-y">
             {report.scores.map((item) => (
@@ -204,7 +228,7 @@ export function LoomReportView({
         </Section>
       ) : null}
 
-      {report.weakAreas.length > 0 ? (
+      {evaluationFound && report.weakAreas.length > 0 ? (
         <div className="space-y-6">
           <div className="space-y-1">
             <h3 className="font-heading text-xl font-semibold">Weak areas and how to fix</h3>
