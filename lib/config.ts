@@ -7,13 +7,13 @@ export const TRACKS = [
     id: "frontend",
     label: "Frontend Development",
     subsheet: "L1 Evaluation Sheet (from 8th sep)",
-    endpointEnv: "APPS_SCRIPT_URL",
+    endpointEnv: "AS_FE_URL",
   },
   {
     id: "genai",
     label: "GenAI",
     subsheet: "Evauation sheet",
-    endpointEnv: "APPS_SCRIPT_GENAI_URL",
+    endpointEnv: "AS_GENAI_URL",
   },
 ] as const;
 

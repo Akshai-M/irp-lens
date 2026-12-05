@@ -10,9 +10,11 @@
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "db:import-enrolments": "tsx scripts/import-enrolments.ts"
+    "db:import-enrolments": "tsx scripts/import-enrolments.ts",
+    "loom:generate": "tsx scripts/generate-loom-report.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@base-ui/react": "^1.9.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",

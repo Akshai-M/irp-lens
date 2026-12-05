@@ -1,7 +1,9 @@
 import { AppHeader } from "@/components/app-header";
+import { LoomCard } from "@/components/loom-card";
 import { TrackCards } from "@/components/track-cards";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { loadStudentRecord, totalAttempts } from "@/lib/attempts";
+import { loadLoomItems } from "@/lib/loom";
 import { requireRole, STUDENT_LOGIN } from "@/lib/session";
 
 // Reads the session cookie, so it must render per request.
@@ -9,7 +11,8 @@ export const instant = false;
 
 export default async function StudentReportPage() {
   const session = await requireRole(["student"], STUDENT_LOGIN);
-  const load = await loadStudentRecord(session.email ?? "");
+  const email = session.email ?? "";
+  const [load, loomItems] = await Promise.all([loadStudentRecord(email), loadLoomItems(email)]);
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -25,6 +28,14 @@ export default async function StudentReportPage() {
           </p>
         </div>
 
+        {loomItems.length > 0 ? (
+          <div className="grid gap-5">
+            {loomItems.map((item) => (
+              <LoomCard key={item.sheetRow} item={item} />
+            ))}
+          </div>
+        ) : null}
+
         {load.ok ? (
           <>
             {load.unavailable.length > 0 ? (
@@ -34,7 +45,7 @@ export default async function StudentReportPage() {
                 </AlertDescription>
               </Alert>
             ) : null}
-            {totalAttempts(load.record) === 0 ? (
+            {totalAttempts(load.record) === 0 && loomItems.length === 0 ? (
               <Alert>
                 <AlertTitle>Your feedback is not available yet</AlertTitle>
                 <AlertDescription>No interview feedback is linked to this email yet. Please check back later.</AlertDescription>
@@ -42,7 +53,7 @@ export default async function StudentReportPage() {
             ) : null}
             <TrackCards record={load.record} hrefFor={(track) => `/report/${track}`} />
           </>
-        ) : (
+        ) : loomItems.length > 0 ? null : (
           <Alert variant={load.reason === "not_found" ? "default" : "destructive"}>
             <AlertTitle>
               {load.reason === "not_found" ? "Your feedback is not available yet" : "We could not load your feedback"}

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { AppHeader } from "@/components/app-header";
+import { LoomCard } from "@/components/loom-card";
 import { SearchForm } from "@/components/search-form";
 import { TrackCards } from "@/components/track-cards";
 import { TrackReport } from "@/components/track-report";
@@ -11,6 +12,7 @@ import { getNotSignedInEnrolments, getSignedInNotOpened, getUserMetrics, type Us
 import { UserMetricsPanel, type ListState } from "@/components/user-metrics";
 import { EMAIL_PATTERN } from "@/lib/feedback";
 import { trackById } from "@/lib/config";
+import { loadLoomItems } from "@/lib/loom";
 import { ADMIN_LOGIN, requireRole } from "@/lib/session";
 
 // Reads the session cookie, so it must render per request.
@@ -51,6 +53,27 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
 
   const metrics = session.role === "admin" ? await loadMetrics(open, page) : null;
 
+  const validEmail = email && EMAIL_PATTERN.test(email) ? email : "";
+  const loomItems = validEmail && !track ? await loadLoomItems(validEmail) : [];
+  const loomSection =
+    loomItems.length > 0 ? (
+      <div className="space-y-4">
+        <div className="space-y-1">
+          <p className="text-xs uppercase tracking-wider text-muted-foreground">Video interviews</p>
+          <h2 className="font-heading text-2xl font-semibold tracking-tight">{validEmail}</h2>
+        </div>
+        <div className="grid gap-5">
+          {loomItems.map((item) => (
+            <LoomCard
+              key={item.sheetRow}
+              item={item}
+              href={`/admin/loom/${item.sheetRow}?email=${encodeURIComponent(validEmail)}`}
+            />
+          ))}
+        </div>
+      </div>
+    ) : null;
+
   let body: ReactNode = null;
   if (email) {
     if (!EMAIL_PATTERN.test(email)) {
@@ -62,15 +85,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
     } else {
       const load = await loadStudentRecord(email);
       if (!load.ok) {
-        body = (
-          <Alert variant={load.reason === "not_found" ? "default" : "destructive"}>
-            <AlertDescription>
-              {load.reason === "not_found"
-                ? "No interview feedback was found for this email."
-                : "The feedback service is unavailable right now. Please try again shortly."}
-            </AlertDescription>
-          </Alert>
-        );
+        // Video interviews can exist without any sheet feedback, so the alert only shows when there are none.
+        body =
+          loomItems.length > 0 ? null : (
+            <Alert variant={load.reason === "not_found" ? "default" : "destructive"}>
+              <AlertDescription>
+                {load.reason === "not_found"
+                  ? "No interview feedback was found for this email."
+                  : "The feedback service is unavailable right now. Please try again shortly."}
+              </AlertDescription>
+            </Alert>
+          );
       } else if (track) {
         const attempts = load.record[track.id];
         body = (
@@ -109,7 +134,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
                 <AlertDescription>Some feedback could not be loaded right now. Search again in a moment.</AlertDescription>
               </Alert>
             ) : null}
-            {totalAttempts(load.record) === 0 ? (
+            {totalAttempts(load.record) === 0 && loomItems.length === 0 ? (
               <Alert>
                 <AlertDescription>No interview feedback was found for this email.</AlertDescription>
               </Alert>
@@ -137,6 +162,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
           </CardContent>
         </Card>
 
+        {loomSection}
         {body}
 
         {metrics?.ok ? <UserMetricsPanel metrics={metrics.metrics} lists={metrics.lists} /> : null}
