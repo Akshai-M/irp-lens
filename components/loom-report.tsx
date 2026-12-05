@@ -1,15 +1,61 @@
 import type { ReactNode } from "react";
-import { resultVariant } from "@/components/loom-card";
-import { Badge } from "@/components/ui/badge";
+import { Check, CircleAlert, CircleCheck, CircleX, Download, ExternalLink } from "lucide-react";
+import { RecordingChecklist } from "@/components/loom-checklist";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { LoomReport, LoomScoreStatus } from "@/lib/loom";
+import type { LoomReport, LoomResultStatus, LoomScoreStatus } from "@/lib/loom";
+import { timePlanFor } from "@/lib/loom-time-plan";
+import { cn } from "@/lib/utils";
 
-function scoreVariant(status: LoomScoreStatus): "default" | "secondary" | "destructive" {
-  if (status === "Met") return "default";
-  if (status === "Partly met") return "secondary";
-  return "destructive";
+const LABEL = "text-xs font-medium uppercase tracking-wider text-muted-foreground";
+
+function percentOf(score: number, max: number): number {
+  return max > 0 ? Math.min(100, (score / max) * 100) : 0;
+}
+
+function StatusPill({ status }: { status: LoomScoreStatus }) {
+  const Icon = status === "Met" ? CircleCheck : status === "Partly met" ? CircleAlert : CircleX;
+  const tone =
+    status === "Met"
+      ? "text-emerald-700 dark:text-emerald-400"
+      : status === "Partly met"
+        ? "text-amber-700 dark:text-amber-400"
+        : "text-red-700 dark:text-red-400";
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 text-sm font-medium", tone)}>
+      <Icon aria-hidden className="size-4" />
+      {status}
+    </span>
+  );
+}
+
+const RESULT_TONE: Record<LoomResultStatus, { icon: typeof CircleCheck; text: string; bar: string }> = {
+  Cleared: {
+    icon: CircleCheck,
+    text: "text-emerald-700 dark:text-emerald-400",
+    bar: "bg-emerald-600 dark:bg-emerald-500",
+  },
+  Borderline: {
+    icon: CircleAlert,
+    text: "text-amber-700 dark:text-amber-400",
+    bar: "bg-amber-500",
+  },
+  "Not cleared": {
+    icon: CircleX,
+    text: "text-red-700 dark:text-red-400",
+    bar: "bg-red-600 dark:bg-red-500",
+  },
+};
+
+function ResultLabel({ status }: { status: LoomResultStatus }) {
+  const { icon: Icon, text } = RESULT_TONE[status];
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 text-sm font-medium", text)}>
+      <Icon aria-hidden className="size-4" />
+      {status}
+    </span>
+  );
 }
 
 function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
@@ -24,142 +70,195 @@ function Section({ title, description, children }: { title: string; description?
   );
 }
 
-/** The full video report: result, summary, scores, areas to work on, red flags and the recording checklist. */
-export function LoomReportView({ report }: { report: LoomReport }) {
+/** The full video report. The layout follows the report design: summary, rubric scores, weak areas, checklist and time plan. */
+export function LoomReportView({
+  report,
+  shareUrl,
+  downloadHref,
+}: {
+  report: LoomReport;
+  shareUrl: string | null;
+  downloadHref: string;
+}) {
   const { student, result, summary } = report;
-  const percent = result.maxScore > 0 ? Math.min(100, (result.totalScore / result.maxScore) * 100) : 0;
+  const plan = timePlanFor(student.project);
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex flex-wrap items-center justify-between gap-3 font-heading text-2xl font-semibold">
-            {student.name || "Your video"}
-            <Badge variant={resultVariant(result.status)}>{result.status}</Badge>
-          </CardTitle>
-          <CardDescription className="text-base text-foreground/70">
-            {[student.project, student.rubricSet ? `Set ${student.rubricSet}` : null, student.lastUpdated && `Updated ${student.lastUpdated}`]
-              .filter(Boolean)
-              .join(" · ")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <p className="font-mono text-3xl font-semibold">
-              {result.totalScore}
-              <span className="text-lg text-muted-foreground"> / {result.maxScore}</span>
-            </p>
-            <p className="text-sm text-muted-foreground">Clearing score: {result.clearingScore}</p>
+      <div className="flex justify-end">
+        <a
+          href={downloadHref}
+          download
+          className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-2")}
+        >
+          <Download aria-hidden className="size-4" />
+          Download (.md)
+        </a>
+      </div>
+
+      <Card className="gap-0 py-0">
+        <CardContent className="p-5 sm:p-6">
+          <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] md:items-center md:gap-0">
+            <div className="min-w-0 space-y-5 md:pr-6">
+              {student.project ? <p className="text-sm text-muted-foreground">{student.project}</p> : null}
+
+              <h3 className="font-heading text-3xl font-semibold tracking-tight break-words">
+                {student.name || "Your video"}
+              </h3>
+
+              <div className="grid gap-6 border-t pt-5 sm:grid-cols-2">
+                <div className="min-w-0 space-y-1">
+                  <p className={LABEL}>User ID</p>
+                  {student.academyUserId ? (
+                    <p className="font-mono text-xs break-all">{student.academyUserId}</p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">Not stated</p>
+                  )}
+                </div>
+
+                {shareUrl ? (
+                  <div className="min-w-0 space-y-1">
+                    <p className={LABEL}>Reviewed submission</p>
+                    <a
+                      href={shareUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 underline-offset-4 hover:underline dark:text-blue-400"
+                    >
+                      Watch Loom video
+                      <ExternalLink aria-hidden className="size-3" />
+                    </a>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="min-w-0 space-y-3 border-t pt-5 md:border-t-0 md:border-l md:pt-0 md:pl-6">
+              <div className="flex items-start justify-between gap-3">
+                <p className={LABEL}>Total Score</p>
+                <ResultLabel status={result.status} />
+              </div>
+              <p className="font-mono text-4xl font-semibold">
+                {result.totalScore}
+                <span className="text-lg text-muted-foreground"> / {result.maxScore}</span>
+              </p>
+              <div
+                role="meter"
+                aria-label="Total score"
+                aria-valuemin={0}
+                aria-valuemax={result.maxScore}
+                aria-valuenow={result.totalScore}
+                className="h-2 w-full overflow-hidden rounded-full bg-muted"
+              >
+                <div
+                  className={cn("h-full rounded-full", RESULT_TONE[result.status].bar)}
+                  style={{ width: `${percentOf(result.totalScore, result.maxScore)}%` }}
+                />
+              </div>
+            </div>
           </div>
-          <Progress value={percent} />
         </CardContent>
       </Card>
 
-      {summary.overallFeedback ? (
-        <Section title="Overall feedback">
-          <p className="text-sm leading-relaxed">{summary.overallFeedback}</p>
+      {summary.overallFeedback || summary.strengths.length > 0 ? (
+        <div className="grid gap-6 md:grid-cols-2">
+          {summary.overallFeedback ? (
+            <Section title="Overall feedback">
+              <p className="text-sm leading-relaxed">{summary.overallFeedback}</p>
+            </Section>
+          ) : null}
           {summary.strengths.length > 0 ? (
-            <div className="space-y-2">
-              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Strengths</p>
-              <ul className="space-y-2 text-sm leading-relaxed">
+            <Section title="Strengths">
+              <ul className="space-y-3 text-sm leading-relaxed">
                 {summary.strengths.map((item, index) => (
-                  <li key={index} className="flex gap-2">
-                    <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-current text-emerald-600" aria-hidden />
+                  <li key={index} className="flex gap-2.5">
+                    <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                     <span>{item}</span>
                   </li>
                 ))}
               </ul>
-            </div>
+            </Section>
           ) : null}
-        </Section>
+        </div>
       ) : null}
 
       {report.scores.length > 0 ? (
-        <Section title="Scores" description="Each question, the marks you earned and where it stands.">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Question</TableHead>
-                <TableHead className="text-right">Score</TableHead>
-                <TableHead className="text-right">Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {report.scores.map((item) => (
-                <TableRow key={item.key}>
-                  <TableCell className="font-medium">{item.label}</TableCell>
-                  <TableCell className="text-right font-mono">
-                    {item.score} / {item.max}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Badge variant={scoreVariant(item.status)}>{item.status}</Badge>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Section>
-      ) : null}
-
-      {report.weakAreas.length > 0 ? (
-        <Section title="Areas to work on" description="Ordered by the marks you can gain back first.">
-          {report.weakAreas.map((area) => (
-            <div key={area.key} className="space-y-3 rounded-lg border p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-medium">
-                  {area.priority}. {area.label}
+        <Section title="Rubric scores" description={`${report.scores.length} criteria`}>
+          <ul className="divide-y">
+            {report.scores.map((item) => (
+              <li
+                key={item.key}
+                className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_9rem_4.5rem_8.5rem] sm:items-center sm:gap-4"
+              >
+                <p className="text-sm font-medium">{item.label}</p>
+                <Progress value={percentOf(item.score, item.max)} className="h-1.5" />
+                <p className="font-mono text-sm sm:text-right">
+                  {item.score} / {item.max}
                 </p>
-                <span className="font-mono text-sm">
-                  {area.score} / {area.max}
-                </span>
-              </div>
-              {area.issue ? <p className="text-sm leading-relaxed">{area.issue}</p> : null}
-              {area.howToFix.length > 0 ? (
-                <div className="space-y-2">
-                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">How to improve</p>
-                  <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed">
-                    {area.howToFix.map((step, index) => (
-                      <li key={index}>{step}</li>
-                    ))}
-                  </ul>
+                <div className="sm:text-right">
+                  <StatusPill status={item.status} />
                 </div>
-              ) : null}
-            </div>
-          ))}
-        </Section>
-      ) : null}
-
-      <Section title="Red flags">
-        {report.redFlags.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No red flags were recorded for this video.</p>
-        ) : (
-          report.redFlags.map((flag, index) => (
-            <div key={index} className="space-y-2 rounded-lg border p-4">
-              <p className="font-medium">{flag.flag}</p>
-              {flag.explanation ? <p className="text-sm leading-relaxed">{flag.explanation}</p> : null}
-              {flag.action ? (
-                <p className="text-sm">
-                  <span className="font-medium">Action: </span>
-                  {flag.action}
-                </p>
-              ) : null}
-            </div>
-          ))
-        )}
-      </Section>
-
-      {report.recordingChecklist.length > 0 ? (
-        <Section title="Checklist for your next video">
-          <ul className="space-y-2 text-sm leading-relaxed">
-            {report.recordingChecklist.map((item, index) => (
-              <li key={index} className="flex gap-2">
-                <span className="mt-0.5 inline-block size-4 shrink-0 rounded border" aria-hidden />
-                <span>{item}</span>
               </li>
             ))}
           </ul>
         </Section>
       ) : null}
+
+      {report.weakAreas.length > 0 ? (
+        <div className="space-y-6">
+          <div className="space-y-1">
+            <h3 className="font-heading text-xl font-semibold">Weak areas and how to fix</h3>
+            <p className="text-base text-foreground/70">Ordered by priority.</p>
+          </div>
+          {report.weakAreas.map((area) => (
+            <div key={area.key} className="space-y-4 rounded-lg border p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+                <p className="text-sm">
+                  <span className={LABEL}>Priority {area.priority}</span>
+                  <span className="text-muted-foreground"> · </span>
+                  <span className="font-medium">{area.label}</span>
+                </p>
+                <span className="font-mono text-sm">
+                  {area.score} / {area.max}
+                </span>
+              </div>
+              <div className="grid gap-5 md:grid-cols-2">
+                <div className="space-y-2">
+                  <p className={LABEL}>Issue</p>
+                  <p className="text-sm leading-relaxed">{area.issue}</p>
+                </div>
+                {area.howToFix.length > 0 ? (
+                  <div className="space-y-2">
+                    <p className={LABEL}>How to fix</p>
+                    <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed">
+                      {area.howToFix.map((step, index) => (
+                        <li key={index}>{step}</li>
+                      ))}
+                    </ol>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="grid gap-6 md:grid-cols-2">
+        {report.recordingChecklist.length > 0 ? <RecordingChecklist items={report.recordingChecklist} /> : null}
+
+        {plan ? (
+          <Section title="Suggested time plan" description={`${plan.length} segments`}>
+            <ul className="divide-y">
+              {plan.map((row) => (
+                <li key={row.time} className="grid grid-cols-[6.5rem_1fr] gap-4 py-2.5 text-sm">
+                  <span className="font-mono">{row.time}</span>
+                  <span>{row.segment}</span>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        ) : null}
+      </div>
     </div>
   );
 }

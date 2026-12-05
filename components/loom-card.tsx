@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ArrowRight, CircleDashed } from "lucide-react";
-import { LoomPlayer } from "@/components/loom-player";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,7 +13,7 @@ export function resultVariant(status: LoomResultStatus): "default" | "secondary"
 }
 
 /** One card per submitted video. The video plays on the card, and the report opens from it. */
-export function LoomCard({ item }: { item: LoomItem }) {
+export function LoomCard({ item, href }: { item: LoomItem; href?: string }) {
   const report = item.report;
   const title = report?.student.project || "Video interview";
 
@@ -34,8 +33,6 @@ export function LoomCard({ item }: { item: LoomItem }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-5">
-        <LoomPlayer embedUrl={item.embedUrl} title={title} />
-
         {report ? (
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -45,7 +42,6 @@ export function LoomCard({ item }: { item: LoomItem }) {
                 <span className="text-lg text-muted-foreground"> / {report.result.maxScore}</span>
               </p>
             </div>
-            <p className="text-sm text-muted-foreground">Clearing score: {report.result.clearingScore}</p>
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">
@@ -54,7 +50,7 @@ export function LoomCard({ item }: { item: LoomItem }) {
         )}
 
         <Link
-          href={`/report/loom/${item.sheetRow}`}
+          href={href ?? `/report/loom/${item.sheetRow}`}
           className={cn(buttonVariants({ size: "lg", variant: report ? "default" : "outline" }), "w-full gap-2")}
         >
           {report ? "View full report" : "Open video"}
