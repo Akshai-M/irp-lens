@@ -2,7 +2,7 @@ import { AppHeader } from "@/components/app-header";
 import { LoomCard } from "@/components/loom-card";
 import { TrackCards } from "@/components/track-cards";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { loadStudentRecord, totalAttempts } from "@/lib/attempts";
+import { buildStudentRecord, loadStudentRecord, totalAttempts } from "@/lib/attempts";
 import { loadLoomItems } from "@/lib/loom";
 import { requireRole, STUDENT_LOGIN } from "@/lib/session";
 import { errorCodeNote } from "@/lib/upstream";
@@ -15,6 +15,12 @@ export default async function StudentReportPage() {
   const email = session.email ?? "";
   const [load, loom] = await Promise.all([loadStudentRecord(email), loadLoomItems(email)]);
   const loomItems = loom.items;
+  // "Not found" means no Frontend or GenAI rows, which is an empty record, not an error.
+  const record = load.ok
+    ? load.record
+    : load.reason === "not_found"
+      ? buildStudentRecord({ frontend: [], genai: [] })
+      : null;
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -48,9 +54,10 @@ export default async function StudentReportPage() {
           </Alert>
         ) : null}
 
-        {load.ok ? (
+        {/* A student with no Frontend or GenAI rows still sees both cards, marked "No interview yet". */}
+        {record ? (
           <>
-            {load.unavailable.length > 0 ? (
+            {load.ok && load.unavailable.length > 0 ? (
               <Alert>
                 <AlertDescription>
                   Some feedback could not be loaded right now. Refresh the page in a moment to see all of it.
@@ -58,23 +65,19 @@ export default async function StudentReportPage() {
                 </AlertDescription>
               </Alert>
             ) : null}
-            {totalAttempts(load.record) === 0 && loomItems.length === 0 ? (
+            {totalAttempts(record) === 0 && loomItems.length === 0 ? (
               <Alert>
                 <AlertTitle>Your feedback is not available yet</AlertTitle>
                 <AlertDescription>No interview feedback is linked to this email yet. Please check back later.</AlertDescription>
               </Alert>
             ) : null}
-            <TrackCards record={load.record} hrefFor={(track) => `/report/${track}`} />
+            <TrackCards record={record} hrefFor={(track) => `/report/${track}`} />
           </>
         ) : loomItems.length > 0 ? null : (
-          <Alert variant={load.reason === "not_found" ? "default" : "destructive"}>
-            <AlertTitle>
-              {load.reason === "not_found" ? "Your feedback is not available yet" : "We could not load your feedback"}
-            </AlertTitle>
+          <Alert variant="destructive">
+            <AlertTitle>We could not load your feedback</AlertTitle>
             <AlertDescription>
-              {load.reason === "not_found"
-                ? "No interview feedback is linked to this email yet. Please check back later."
-                : `The feedback service is unavailable right now. Please refresh the page in a moment.${errorCodeNote(load.errors)}`}
+              {`The feedback service is unavailable right now. Please refresh the page in a moment.${errorCodeNote(load.errors)}`}
             </AlertDescription>
           </Alert>
         )}
