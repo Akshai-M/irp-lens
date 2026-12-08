@@ -2,7 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { resolveAdminRole } from "@/lib/auth";
-import { feedbackUids, loadStudentRecord } from "@/lib/attempts";
+import { feedbackUids, loadStudentRecord, type StudentLoad } from "@/lib/attempts";
+import { loadLoomItems } from "@/lib/loom";
 import { recordLoginAttempt, recordStudentLogin, type LoginOutcomeKey } from "@/lib/metrics";
 import { EMAIL_PATTERN } from "@/lib/feedback";
 import { errorCodeNote } from "@/lib/upstream";
@@ -17,8 +18,18 @@ export async function studentLogin(_prev: LoginState, formData: FormData): Promi
     return { error: "Enter a valid email address." };
   }
 
-  const lookup = await loadStudentRecord(email);
-  if (!lookup.ok) {
+  let lookup: StudentLoad = await loadStudentRecord(email);
+  let hasLoomVideo = false;
+  if (!lookup.ok && lookup.reason === "not_found") {
+    // Some students submit only a Loom video, so check the Loom service before refusing the login.
+    const loom = await loadLoomItems(email);
+    if (loom.error && loom.error.code !== "LOOM_NOT_CONFIGURED") {
+      lookup = { ok: false, reason: "unavailable", errors: [loom.error] };
+    } else if (loom.items.length > 0) {
+      hasLoomVideo = true;
+    }
+  }
+  if (!hasLoomVideo && !lookup.ok) {
     const outcome: LoginOutcomeKey =
       lookup.reason === "not_found" ? "NOT_FOUND" : lookup.reason === "not_configured" ? "NOT_CONFIGURED" : "UNAVAILABLE";
     await recordLoginAttempt(email, outcome);
@@ -30,7 +41,7 @@ export async function studentLogin(_prev: LoginState, formData: FormData): Promi
     };
   }
 
-  await recordStudentLogin(email, feedbackUids(lookup.record));
+  await recordStudentLogin(email, lookup.ok ? feedbackUids(lookup.record) : []);
   await setSession({ role: "student", email });
   redirect("/report");
 }
