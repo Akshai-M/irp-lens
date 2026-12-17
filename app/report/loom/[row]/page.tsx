@@ -41,11 +41,6 @@ export default async function StudentLoomPage({ params }: { params: Promise<{ ro
         ) : lookup.item.resultOnly ? (
           <Alert>
             <AlertTitle>{lookup.item.resultOnly}</AlertTitle>
-            <AlertDescription>
-              {lookup.item.resultOnly === "Cleared"
-                ? "You have cleared this video interview. No report is shown for it."
-                : "This video interview is borderline. No report is shown for it."}
-            </AlertDescription>
           </Alert>
         ) : lookup.item.report ? (
           <LoomReportView

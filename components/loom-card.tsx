@@ -27,13 +27,6 @@ export function LoomCard({ item, href }: { item: LoomItem; href?: string }) {
             <Badge variant={item.resultOnly === "Cleared" ? "default" : "secondary"}>{item.resultOnly}</Badge>
           </CardTitle>
         </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            {item.resultOnly === "Cleared"
-              ? "You have cleared this video interview."
-              : "This video interview is borderline. No report is shown for it."}
-          </p>
-        </CardContent>
       </Card>
     );
   }
