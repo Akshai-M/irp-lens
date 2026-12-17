@@ -5,6 +5,9 @@ import type { UpstreamError } from "@/lib/upstream";
 
 /** One interview attempt for one track. */
 export type Attempt = {
+  /** Unique within one track's list, so it can be used as a React key and for selection. */
+  key: string;
+  /** The sheet UID. The same UID can appear on more than one row. */
   id: string;
   trackId: TrackId;
   /** Submission time in milliseconds, or null when the sheet has no usable date. */
@@ -35,6 +38,7 @@ function toAttempt(trackId: TrackId, row: SheetRow, index: number): Attempt {
   const parsed = Number.parseFloat(report.overallScore);
   const time = submittedAt(row);
   return {
+    key: `${trackId}-${index}`,
     id: String(row["UID"] ?? "").trim() || `${trackId}-${index}`,
     trackId,
     submittedAt: time,
