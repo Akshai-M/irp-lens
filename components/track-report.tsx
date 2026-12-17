@@ -175,7 +175,7 @@ export function TrackReport({
                   const isSelected = attempt.id === selectedId;
                   return (
                     <TableRow key={attempt.id} data-state={isSelected ? "selected" : undefined}>
-                      <TableCell className="font-mono text-muted-foreground">{index + 1}</TableCell>
+                      <TableCell className="font-mono text-muted-foreground">{attempts.length - index}</TableCell>
                       <TableCell className="font-medium">{trackById(trackId)?.label ?? "Interview"}</TableCell>
                       <TableCell>{attempt.dateLabel}</TableCell>
                       <TableCell>
