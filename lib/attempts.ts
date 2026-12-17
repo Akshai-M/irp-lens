@@ -20,12 +20,29 @@ export type Attempt = {
 /** Every attempt the student has, per track, newest first. */
 export type StudentRecord = Record<TrackId, Attempt[]>;
 
+/** The sheet writes dates day first, for example 11/09/2026 20:00 for 11 September 2026. */
+const DAY_FIRST = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ ,]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/;
+
+/**
+ * Reads one sheet date as a timestamp. Day-first dates are read as Indian time (+05:30), so every
+ * server and browser sorts them the same way. Other formats, such as ISO, use the standard parser.
+ */
+function parseSheetDate(value: string): number | null {
+  const text = value.trim();
+  const match = DAY_FIRST.exec(text);
+  const iso = match
+    ? `${match[3]}-${match[2].padStart(2, "0")}-${match[1].padStart(2, "0")}T${(match[4] ?? "0").padStart(2, "0")}:${match[5] ?? "00"}:${match[6] ?? "00"}+05:30`
+    : text;
+  const time = Date.parse(iso);
+  return Number.isNaN(time) ? null : time;
+}
+
 function submittedAt(row: SheetRow): number | null {
   const candidates = [row["Feedback Submitted At"], [row["Date"], row["Time"]].filter(Boolean).join(" ")];
   for (const candidate of candidates) {
     if (!candidate) continue;
-    const time = Date.parse(String(candidate));
-    if (!Number.isNaN(time)) return time;
+    const time = parseSheetDate(String(candidate));
+    if (time !== null) return time;
   }
   return null;
 }
