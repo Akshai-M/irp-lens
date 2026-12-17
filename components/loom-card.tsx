@@ -17,6 +17,27 @@ export function LoomCard({ item, href }: { item: LoomItem; href?: string }) {
   const report = item.report;
   const title = report?.student.project || "Video interview";
 
+  // A cleared or borderline video shows only the result. No report is generated or shown for it.
+  if (item.resultOnly) {
+    return (
+      <Card className="min-w-0">
+        <CardHeader>
+          <CardTitle className="flex flex-wrap items-center justify-between gap-3 font-heading text-xl font-semibold">
+            {title}
+            <Badge variant={item.resultOnly === "Cleared" ? "default" : "secondary"}>{item.resultOnly}</Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">
+            {item.resultOnly === "Cleared"
+              ? "You have cleared this video interview."
+              : "This video interview is borderline. No report is shown for it."}
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Card className="min-w-0">
       <CardHeader>

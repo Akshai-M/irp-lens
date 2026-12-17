@@ -21,7 +21,7 @@ export async function loomMarkdownDownload(email: string, sheetRow: number): Pro
       headers: NO_STORE,
     });
   }
-  if (lookup.state === "missing" || !lookup.item.report) {
+  if (lookup.state === "missing" || lookup.item.resultOnly || !lookup.item.report) {
     return new Response("This report is not ready yet.", { status: 404, headers: NO_STORE });
   }
 
