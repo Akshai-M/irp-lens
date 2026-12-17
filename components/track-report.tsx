@@ -80,7 +80,7 @@ export function TrackReport({
 
   const latest = attempts[0] ?? null;
   const best = pickBest(attempts);
-  const selected = attempts.find((attempt) => attempt.id === selectedId) ?? null;
+  const selected = attempts.find((attempt) => attempt.key === selectedId) ?? null;
   const shown: Attempt | null = view === "latest" ? latest : view === "best" ? best : selected;
 
   function handleRefetch() {
@@ -172,10 +172,10 @@ export function TrackReport({
               </TableHeader>
               <TableBody>
                 {attempts.map((attempt, index) => {
-                  const isSelected = attempt.id === selectedId;
+                  const isSelected = attempt.key === selectedId;
                   return (
-                    <TableRow key={attempt.id} data-state={isSelected ? "selected" : undefined}>
-                      <TableCell className="font-mono text-muted-foreground">{index + 1}</TableCell>
+                    <TableRow key={attempt.key} data-state={isSelected ? "selected" : undefined}>
+                      <TableCell className="font-mono text-muted-foreground">{attempts.length - index}</TableCell>
                       <TableCell className="font-medium">{trackById(trackId)?.label ?? "Interview"}</TableCell>
                       <TableCell>{attempt.dateLabel}</TableCell>
                       <TableCell>
@@ -188,7 +188,7 @@ export function TrackReport({
                           size="sm"
                           className="gap-2"
                           onClick={() => {
-                            setSelectedId(attempt.id);
+                            setSelectedId(attempt.key);
                             if (viewId) void logReportEvent({ kind: "ATTEMPT_OPEN", trackId, attemptId: attempt.id });
                           }}
                         >

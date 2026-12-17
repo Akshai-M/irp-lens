@@ -33,6 +33,8 @@ export type LoomReport = {
 /** One submitted video, as shown to the student. */
 export type LoomItem = {
   sheetRow: number;
+  /** Set when the sheet Status is Cleared or Borderline. Those videos show the result only, with no report. */
+  resultOnly: "Cleared" | "Borderline" | null;
   /** Embed link for the player, or null when no Loom link could be found. */
   embedUrl: string | null;
   /** The student's own Loom link, for opening the video in Loom. */
@@ -43,6 +45,7 @@ export type LoomItem = {
 
 type LoomRow = {
   sheetRow: number;
+  status: string;
   rowValues: string;
   rawFeedback: unknown;
 };
@@ -234,6 +237,7 @@ async function fetchRows(email: string): Promise<FetchResult> {
     .filter(isObj)
     .map((row) => ({
       sheetRow: num(row.sheet_row) ?? 0,
+      status: str(row.status),
       rowValues: str(row.row_values),
       rawFeedback: row.raw_feedback,
     }))
@@ -242,11 +246,20 @@ async function fetchRows(email: string): Promise<FetchResult> {
   return { ok: true, rows };
 }
 
+/** The sheet statuses that show the result without a report. */
+function resultOnlyFor(status: string): "Cleared" | "Borderline" | null {
+  const value = status.trim().toLowerCase();
+  if (value === "cleared") return "Cleared";
+  if (value === "borderline") return "Borderline";
+  return null;
+}
+
 function toItem(row: LoomRow): LoomItem {
   const links = loomLinks(row.rowValues);
   const report = parseSavedReport(row.rawFeedback);
   return {
     sheetRow: row.sheetRow,
+    resultOnly: resultOnlyFor(row.status),
     embedUrl: links?.embedUrl ?? null,
     shareUrl: links?.shareUrl ?? null,
     report,
