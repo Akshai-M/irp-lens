@@ -33,6 +33,8 @@ export type LoomReport = {
 /** One submitted video, as shown to the student. */
 export type LoomItem = {
   sheetRow: number;
+  /** True when the sheet Status is Cleared. Cleared videos show no report. */
+  cleared: boolean;
   /** Embed link for the player, or null when no Loom link could be found. */
   embedUrl: string | null;
   /** The student's own Loom link, for opening the video in Loom. */
@@ -43,6 +45,7 @@ export type LoomItem = {
 
 type LoomRow = {
   sheetRow: number;
+  status: string;
   rowValues: string;
   rawFeedback: unknown;
 };
@@ -234,6 +237,7 @@ async function fetchRows(email: string): Promise<FetchResult> {
     .filter(isObj)
     .map((row) => ({
       sheetRow: num(row.sheet_row) ?? 0,
+      status: str(row.status),
       rowValues: str(row.row_values),
       rawFeedback: row.raw_feedback,
     }))
@@ -247,6 +251,7 @@ function toItem(row: LoomRow): LoomItem {
   const report = parseSavedReport(row.rawFeedback);
   return {
     sheetRow: row.sheetRow,
+    cleared: row.status.toLowerCase() === "cleared",
     embedUrl: links?.embedUrl ?? null,
     shareUrl: links?.shareUrl ?? null,
     report,

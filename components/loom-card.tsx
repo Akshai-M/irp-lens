@@ -17,6 +17,23 @@ export function LoomCard({ item, href }: { item: LoomItem; href?: string }) {
   const report = item.report;
   const title = report?.student.project || "Video interview";
 
+  // A cleared video shows only the result. No report is generated or shown for it.
+  if (item.cleared) {
+    return (
+      <Card className="min-w-0">
+        <CardHeader>
+          <CardTitle className="flex flex-wrap items-center justify-between gap-3 font-heading text-xl font-semibold">
+            {title}
+            <Badge variant="default">Cleared</Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">You have cleared this video interview.</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Card className="min-w-0">
       <CardHeader>
