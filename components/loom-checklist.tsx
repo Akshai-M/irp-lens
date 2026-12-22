@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
+import { BORDER, CARD, CARD_BG, GREEN, LABEL, MUTED } from "@/components/report-theme";
 
 /** The recording checklist. Ticking an item updates the count and the progress bar. Ticks are kept for this visit only. */
 export function RecordingChecklist({ items }: { items: string[] }) {
@@ -15,33 +14,37 @@ export function RecordingChecklist({ items }: { items: string[] }) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center justify-between gap-3 font-heading text-xl font-semibold">
-          Recording checklist
-          <span className="font-mono text-sm font-normal text-muted-foreground">
-            {done} / {items.length}
-          </span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <Progress value={percent} />
-        <ul className="space-y-3 text-sm leading-relaxed">
-          {items.map((item, index) => (
-            <li key={index}>
-              <label className="flex cursor-pointer gap-3">
-                <input
-                  type="checkbox"
-                  className="mt-1 size-4 shrink-0 cursor-pointer"
-                  checked={checked[index] ?? false}
-                  onChange={() => toggle(index)}
-                />
-                <span className={checked[index] ? "text-muted-foreground line-through" : undefined}>{item}</span>
-              </label>
-            </li>
-          ))}
-        </ul>
-      </CardContent>
-    </Card>
+    <section className={`${CARD} space-y-4`} style={{ backgroundColor: CARD_BG, borderColor: BORDER }}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="space-y-1">
+          <p className={LABEL} style={{ color: MUTED }}>Before you record</p>
+          <h2 className="font-heading text-xl font-semibold tracking-tight">Recording checklist</h2>
+        </div>
+        <span className="font-heading text-xl">
+          {done}
+          <span className="text-sm" style={{ color: MUTED }}> / {items.length}</span>
+        </span>
+      </div>
+      <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: BORDER }} aria-hidden>
+        <div className="h-full rounded-full transition-[width]" style={{ width: `${percent}%`, backgroundColor: GREEN }} />
+      </div>
+      <ul className="space-y-3 text-sm leading-relaxed">
+        {items.map((item, index) => (
+          <li key={index}>
+            <label className="flex cursor-pointer gap-3">
+              <input
+                type="checkbox"
+                className="mt-1 size-4 shrink-0 cursor-pointer accent-[#0B422F]"
+                checked={checked[index] ?? false}
+                onChange={() => toggle(index)}
+              />
+              <span className={checked[index] ? "line-through" : undefined} style={checked[index] ? { color: MUTED } : undefined}>
+                {item}
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

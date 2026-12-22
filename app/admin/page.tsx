@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { AppHeader } from "@/components/app-header";
-import { LoomCard } from "@/components/loom-card";
+import { LoomTrackReport } from "@/components/loom-track-report";
 import { SearchForm } from "@/components/search-form";
 import { TrackCards } from "@/components/track-cards";
 import { TrackReport } from "@/components/track-report";
@@ -74,15 +74,15 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
           <p className="text-xs uppercase tracking-wider text-muted-foreground">Video interviews</p>
           <h2 className="font-heading text-2xl font-semibold tracking-tight">{validEmail}</h2>
         </div>
-        <div className="grid gap-5">
-          {loomItems.map((item) => (
-            <LoomCard
-              key={item.sheetRow}
-              item={item}
-              href={`/admin/loom/${item.sheetRow}?email=${encodeURIComponent(validEmail)}`}
-            />
-          ))}
-        </div>
+        <LoomTrackReport
+          items={loomItems}
+          downloadHrefs={Object.fromEntries(
+            loomItems.map((item) => [
+              item.sheetRow,
+              `/admin/loom/${item.sheetRow}/markdown?email=${encodeURIComponent(validEmail)}`,
+            ]),
+          )}
+        />
       </div>
     ) : loomError;
 

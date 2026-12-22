@@ -14,12 +14,12 @@ export function MentorButton() {
       target="_blank"
       rel="noopener noreferrer"
       onClick={() => void logMentorClick()}
-      className="print:hidden fixed right-4 z-50 flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 sm:right-6"
+      className="print:hidden fixed right-4 z-50 flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B422F] sm:right-6"
       style={{ bottom: "calc(1rem + env(safe-area-inset-bottom, 0px))" }}
     >
       <Cover
         alwaysSparkle
-        containerClassName="block overflow-hidden rounded-full bg-slate-900 px-4 py-2.5 hover:bg-slate-800 dark:bg-slate-900"
+        containerClassName="block overflow-hidden rounded-full bg-[#0B422F] px-4 py-2.5 hover:bg-[#0A3929] dark:bg-[#0B422F]"
         className="inline-flex items-center gap-2 text-sm font-medium text-white dark:text-white group-hover/cover:text-white"
       >
         <MessageSquareText aria-hidden className="size-4" />
