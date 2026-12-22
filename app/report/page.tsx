@@ -1,5 +1,5 @@
 import { AppHeader } from "@/components/app-header";
-import { LoomCard } from "@/components/loom-card";
+import { LoomSummaryCard } from "@/components/loom-track-report";
 import { TrackCards } from "@/components/track-cards";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buildStudentRecord, loadStudentRecord, totalAttempts } from "@/lib/attempts";
@@ -38,9 +38,7 @@ export default async function StudentReportPage() {
 
         {loomItems.length > 0 ? (
           <div className="grid gap-5">
-            {loomItems.map((item) => (
-              <LoomCard key={item.sheetRow} item={item} />
-            ))}
+            <LoomSummaryCard items={loomItems} href="/report/loom" />
           </div>
         ) : null}
 

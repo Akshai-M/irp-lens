@@ -7,13 +7,13 @@ import type { RefetchResult } from "@/app/actions/report";
 import { DownloadMarkdownButton } from "@/components/download-markdown-button";
 import { FeedbackReport } from "@/components/feedback-report";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { MUTED, NEEDS_WORK, PARTLY, STRONG } from "@/components/report-theme";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Attempt } from "@/lib/attempts";
 import { pickBest, sortLatestFirst } from "@/lib/attempts";
-import { trackById, type TrackId } from "@/lib/config";
+import type { TrackId } from "@/lib/config";
 
 type View = "latest" | "best" | "history";
 
@@ -36,9 +36,16 @@ function formatSavedAt(iso: string): string {
   return new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 }
 
-function ClearanceBadge({ clearance }: { clearance: string }) {
-  if (!clearance) return <span className="text-muted-foreground">—</span>;
-  return <Badge variant={clearance.toLowerCase() === "cleared" ? "default" : "destructive"}>{clearance}</Badge>;
+/** Result as coloured text, as in the history table. */
+function ResultText({ clearance }: { clearance: string }) {
+  if (!clearance) return <span style={{ color: MUTED }}>—</span>;
+  const key = clearance.toLowerCase();
+  const color = key === "cleared" ? STRONG : key === "borderline" ? PARTLY : NEEDS_WORK;
+  return (
+    <span className="font-medium" style={{ color }}>
+      {clearance}
+    </span>
+  );
 }
 
 /** How often the tab reports that it is still being read. */
@@ -163,25 +170,44 @@ export function TrackReport({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-16">S.No</TableHead>
-                  <TableHead>Report</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Result</TableHead>
-                  <TableHead className="text-right">View</TableHead>
+                  <TableHead className="px-5 w-16 text-[11px] uppercase tracking-[0.14em]">#</TableHead>
+                  <TableHead className="px-5 text-[11px] uppercase tracking-[0.14em]">Date</TableHead>
+                  <TableHead className="px-5 text-[11px] uppercase tracking-[0.14em]">Status</TableHead>
+                  <TableHead className="px-5 text-[11px] uppercase tracking-[0.14em]">Score</TableHead>
+                  <TableHead className="px-5 text-[11px] uppercase tracking-[0.14em]">Result</TableHead>
+                  <TableHead className="px-5 text-right text-[11px] uppercase tracking-[0.14em]">
+                    <span className="sr-only">View</span>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {attempts.map((attempt, index) => {
                   const isSelected = attempt.key === selectedId;
+                  const isBest = best?.key === attempt.key;
                   return (
                     <TableRow key={attempt.key} data-state={isSelected ? "selected" : undefined}>
-                      <TableCell className="font-mono text-muted-foreground">{attempts.length - index}</TableCell>
-                      <TableCell className="font-medium">{trackById(trackId)?.label ?? "Interview"}</TableCell>
-                      <TableCell>{attempt.dateLabel}</TableCell>
-                      <TableCell>
-                        <ClearanceBadge clearance={attempt.clearance} />
+                      <TableCell className="px-5 font-mono text-muted-foreground">{attempts.length - index}</TableCell>
+                      <TableCell className="px-5">
+                        <span className="inline-flex flex-wrap items-center gap-2">
+                          {attempt.dateLabel}
+                          {isBest ? (
+                            <span
+                              className="rounded-md px-2 py-0.5 text-xs font-medium"
+                              style={{ color: STRONG, backgroundColor: `${STRONG}1A` }}
+                            >
+                              Best
+                            </span>
+                          ) : null}
+                        </span>
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="px-5">{attempt.score === null ? "Pending" : "Completed"}</TableCell>
+                      <TableCell className="px-5 font-semibold">
+                        {attempt.score ?? (attempt.scoreLabel || "—")}
+                      </TableCell>
+                      <TableCell className="px-5">
+                        <ResultText clearance={attempt.clearance} />
+                      </TableCell>
+                      <TableCell className="px-5 text-right">
                         <Button
                           type="button"
                           variant={isSelected ? "default" : "outline"}
